@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.ipynb_checkpoints/
+
+# Virtual environment
+.venv/
+
+# Trained agents — large, regenerable from code + seeds
+models/*.zip
+models/**/*.zip
+
+# Training logs / TensorBoard
+logs/
+runs/
+tensorboard/
+
+# Processed data — regenerable from raw + scripts
+data/processed/*
+
+# Secrets, OS, editor cruft
+.env
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
