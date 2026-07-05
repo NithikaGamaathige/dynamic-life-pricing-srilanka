@@ -55,3 +55,31 @@ used for. Updated as each source is acquired.
 - WHO GHO life tables           -> data/raw/who_gho/ (optional independent mortality cross-check)
 - IHME GBD estimates            -> data/raw/ihme_gbd/ (optional; Covid excess-mortality context)
 - IRCSL industry statistics     -> data/raw/ircsl/   (context only, not for fitting)
+
+## 3. Macroeconomic indicators — RL environment state variables
+
+- Coverage:   Sri Lanka, annual, 2000–2023
+- Repo path:  data/raw/cbsl/cbsl_macro_annual_2000_2023.csv
+- Built by:   src/utils/build_macro_csv.py
+- Used for:   RL environment economic state; 2022 values calibrate the crisis scenario
+- Note:       2022 shows the crisis across all four series (growth -7.35%,
+              inflation 49.72%, T-bill 29.27%, LKR/USD 322.63).
+
+### 3a. GDP growth, CPI inflation, exchange rate  (World Bank Open Data)
+- Source:     World Bank Open Data (origin: Sri Lankan national accounts / CBSL)
+- Indicators: NY.GDP.MKTP.KD.ZG (real GDP growth %), FP.CPI.TOTL.ZG (CPI inflation %,
+              annual avg), PA.NUS.FCRF (LKR/USD, annual avg)
+- Raw files:  data/raw/cbsl/worldbank_gdp_growth_LKA.csv,
+              worldbank_inflation_LKA.csv, worldbank_exchangerate_LKA.csv
+- Accessed:   2026-07-05
+- Convention: annual average
+- Caveat:     inflation is general CPI, NOT specifically CBSL's CCPI index —
+              re-source from CBSL portal if strict CCPI fidelity is needed.
+
+### 3b. 364-day Treasury-bill yield  (CBSL)
+- Source:     CBSL Annual Economic Review 2023, Special Statistical Appendix,
+              Monetary Sector (364-day primary-market yield)
+- Coverage:   2000–2023, end-year, % p.a.
+- Accessed:   2026-07-05
+- Convention: END-YEAR (matches AER 2023 p.48 "End 2022/End 2023" figures) —
+              differs from the annual-average convention of 3a; minor, documented.
