@@ -37,7 +37,7 @@ import matplotlib.pyplot as plt
 WPP_PATH = Path("data/raw/un_wpp/qx_abridged_sri_lanka_2000_2021.csv")
 FIG_DIR = Path("results/diagnostics")
 
-SEX = "Both sexes"                # smoke-test sex; loop over Male/Female later
+SEXES = ["Both sexes", "Male", "Female"]
 YEARS = list(range(2001, 2019))   # 2001-2018 inclusive, 18 years
 SHOCK_YEARS = [2004, 2009]        # tsunami / war-end -- confirmed visible in k_t (Step 6)
 
@@ -56,7 +56,7 @@ def load_qx_matrix(sex, years):
             .reindex(age_order))
     Q = Q.drop(index="100+")   # open interval: qx=1, breaks the log conversion below
 
-    assert Q.shape == (21, 18), f"expected 21 ages x 18 years, got {Q.shape}"
+    assert Q.shape == (21, len(years)), f"expected 21 ages x {len(years)} years, got {Q.shape}"
     assert Q.isna().sum().sum() == 0, "gaps in the qx grid"
     assert (Q.to_numpy() > 0).all() and (Q.to_numpy() < 1).all(), \
         "qx must be strictly inside (0,1) after dropping the 100+ open interval"
@@ -210,21 +210,31 @@ def project_k_onto_clean_basis(logM, a_x_clean, b_x_clean):
 
 
 def check_drift_consistency(k_proj, years):
+    """Structural check, not a magic-number match: mortality is improving, so the
+    drift on the adopted (projected) basis must be negative for ANY sex/window --
+    the exact magnitude is sex- and window-specific and is not asserted here."""
     drift = (k_proj[-1] - k_proj[0]) / (len(years) - 1)
-    assert abs(drift - (-0.644)) < 1e-3, (
-        f"projected-basis drift {drift:.6f} does not match the expected ~-0.644"
+    assert drift < 0, (
+        f"projected-basis drift {drift:.6f} is not negative -- mortality should be "
+        "improving (k_t trending down) over this window"
     )
     return drift
 
 
 def check_sd_consistency(k_proj, years):
+    """Structural check: the shock-interpolated (cleaned) innovation SD must still
+    be positive, and cleaning the 2004/2009 spikes out must REDUCE it relative to
+    the raw (spikes-in) series -- exact magnitude is sex- and window-specific."""
     k_interp = k_proj.copy()
     for shock_year in SHOCK_YEARS:
         i = years.index(shock_year)
         k_interp[i] = (k_proj[i - 1] + k_proj[i + 1]) / 2.0
+    see_raw = np.diff(k_proj).std(ddof=1)
     see = np.diff(k_interp).std(ddof=1)
-    assert 0.8 <= see <= 1.2, (
-        f"projected-basis cleaned innovation SD {see:.4f} outside the expected [0.8, 1.2] band"
+    assert see > 0, f"projected-basis cleaned innovation SD {see:.4f} should be positive"
+    assert see < see_raw, (
+        f"cleaned innovation SD {see:.4f} should be lower than the raw (spikes-in) "
+        f"SD {see_raw:.4f} -- shock cleaning must reduce it"
     )
     return see, k_interp
 
@@ -321,47 +331,47 @@ def refit_excluding_wide_shock(logM, years):
 
 
 # ----------------------------------------------------------------- PLOTS
-def plot_kt(k_t, years):
+def plot_kt(k_t, years, sex):
     FIG_DIR.mkdir(parents=True, exist_ok=True)
     plt.figure(figsize=(7, 4.5))
     plt.plot(years, k_t, "o-")
     plt.axhline(0, color="grey", linewidth=0.8)
     plt.xlabel("Year"); plt.ylabel("k_t")
-    plt.title(f"Lee-Carter k_t -- {SEX}, {years[0]}-{years[-1]}")
+    plt.title(f"Lee-Carter k_t -- {sex}, {years[0]}-{years[-1]}")
     plt.grid(True, alpha=0.3); plt.tight_layout()
-    path = FIG_DIR / f"lc_kt_{SEX.replace(' ', '')}_{years[0]}_{years[-1]}.png"
+    path = FIG_DIR / f"lc_kt_{sex.replace(' ', '')}_{years[0]}_{years[-1]}.png"
     plt.savefig(path, dpi=130); plt.close()
     return path
 
 
-def plot_bx(b_x, age_labels):
+def plot_bx(b_x, age_labels, sex):
     FIG_DIR.mkdir(parents=True, exist_ok=True)
     plt.figure(figsize=(7, 4.5))
     plt.plot(range(len(b_x)), b_x, "o-")
     plt.xticks(range(len(age_labels)), age_labels, rotation=90)
     plt.xlabel("Age group"); plt.ylabel("b_x")
-    plt.title(f"Lee-Carter b_x -- {SEX}")
+    plt.title(f"Lee-Carter b_x -- {sex}")
     plt.grid(True, alpha=0.3); plt.tight_layout()
-    path = FIG_DIR / f"lc_bx_{SEX.replace(' ', '')}.png"
+    path = FIG_DIR / f"lc_bx_{sex.replace(' ', '')}.png"
     plt.savefig(path, dpi=130); plt.close()
     return path
 
 
-def plot_bx_stability(b_x_full, b_x_clean, age_labels):
+def plot_bx_stability(b_x_full, b_x_clean, age_labels, sex):
     FIG_DIR.mkdir(parents=True, exist_ok=True)
     plt.figure(figsize=(7, 4.5))
     plt.plot(range(len(b_x_full)), b_x_full, "o-", label="full window (18 yr, 2004/2009 in)")
     plt.plot(range(len(b_x_clean)), b_x_clean, "s--", label="shock-excluded (16 yr, clean basis)")
     plt.xticks(range(len(age_labels)), age_labels, rotation=90)
     plt.xlabel("Age group"); plt.ylabel("b_x")
-    plt.title(f"Lee-Carter b_x stability -- {SEX}: full vs shock-excluded")
+    plt.title(f"Lee-Carter b_x stability -- {sex}: full vs shock-excluded")
     plt.legend(); plt.grid(True, alpha=0.3); plt.tight_layout()
-    path = FIG_DIR / f"lc_bx_stability_{SEX.replace(' ', '')}.png"
+    path = FIG_DIR / f"lc_bx_stability_{sex.replace(' ', '')}.png"
     plt.savefig(path, dpi=130); plt.close()
     return path
 
 
-def plot_kt_projected(k_proj, years):
+def plot_kt_projected(k_proj, years, sex):
     FIG_DIR.mkdir(parents=True, exist_ok=True)
     plt.figure(figsize=(7, 4.5))
     plt.plot(years, k_proj, "o-", color="tab:orange")
@@ -369,14 +379,14 @@ def plot_kt_projected(k_proj, years):
     for shock_year in SHOCK_YEARS:
         plt.axvline(shock_year, color="red", linestyle=":", alpha=0.5)
     plt.xlabel("Year"); plt.ylabel("k_t (projected onto adopted b_x)")
-    plt.title(f"Lee-Carter k_t -- {SEX}, all 18 years projected onto shock-excluded b_x")
+    plt.title(f"Lee-Carter k_t -- {sex}, all 18 years projected onto shock-excluded b_x")
     plt.grid(True, alpha=0.3); plt.tight_layout()
-    path = FIG_DIR / f"lc_kt_projected_{SEX.replace(' ', '')}.png"
+    path = FIG_DIR / f"lc_kt_projected_{sex.replace(' ', '')}.png"
     plt.savefig(path, dpi=130); plt.close()
     return path
 
 
-def plot_kt_projected_highlight_2008(k_proj, years):
+def plot_kt_projected_highlight_2008(k_proj, years, sex):
     """Diagnostic view: same projected k_t as plot_kt_projected, with 2008 marked
     distinctly (star) so its level can be judged against the local run of points,
     not just the confirmed 2004/2009 shock years (dotted lines)."""
@@ -389,14 +399,14 @@ def plot_kt_projected_highlight_2008(k_proj, years):
     for shock_year in SHOCK_YEARS:
         plt.axvline(shock_year, color="red", linestyle=":", alpha=0.5)
     plt.xlabel("Year"); plt.ylabel("k_t (projected onto adopted b_x)")
-    plt.title(f"Lee-Carter k_t -- {SEX}, adopted basis, 2008 highlighted")
+    plt.title(f"Lee-Carter k_t -- {sex}, adopted basis, 2008 highlighted")
     plt.legend(); plt.grid(True, alpha=0.3); plt.tight_layout()
-    path = FIG_DIR / f"lc_kt_projected_2008highlight_{SEX.replace(' ', '')}.png"
+    path = FIG_DIR / f"lc_kt_projected_2008highlight_{sex.replace(' ', '')}.png"
     plt.savefig(path, dpi=130); plt.close()
     return path
 
 
-def plot_residual_heatmap(resid, age_labels, years_clean):
+def plot_residual_heatmap(resid, age_labels, years_clean, sex):
     FIG_DIR.mkdir(parents=True, exist_ok=True)
     vmax = np.abs(resid).max()
     plt.figure(figsize=(8, 6))
@@ -405,15 +415,15 @@ def plot_residual_heatmap(resid, age_labels, years_clean):
     plt.yticks(range(len(age_labels)), age_labels)
     plt.xticks(range(len(years_clean)), years_clean, rotation=90)
     plt.xlabel("Year"); plt.ylabel("Age group")
-    plt.title(f"Lee-Carter residuals -- {SEX}, adopted 16-year clean basis")
+    plt.title(f"Lee-Carter residuals -- {sex}, adopted 16-year clean basis")
     plt.tight_layout()
-    path = FIG_DIR / f"lc_residual_heatmap_{SEX.replace(' ', '')}.png"
+    path = FIG_DIR / f"lc_residual_heatmap_{sex.replace(' ', '')}.png"
     plt.savefig(path, dpi=130); plt.close()
     return path
 
 
-def main():
-    Q = load_qx_matrix(SEX, YEARS)
+def main(sex):
+    Q = load_qx_matrix(sex, YEARS)
     M, n = qx_to_mx(Q)
     logM, lc_ax, Z = centre_log_mortality(M)
     b_x, k_t, S = fit_svd(Z)
@@ -421,11 +431,11 @@ def main():
     k_check, b_check, corr_k, corr_b, flipped = cross_check_no_svd(Z, b_x, k_t)
 
     explained = S[0] ** 2 / (S ** 2).sum()
-    kt_path = plot_kt(k_t, YEARS)
-    bx_path = plot_bx(b_x, Q.index.tolist())
+    kt_path = plot_kt(k_t, YEARS, sex)
+    bx_path = plot_bx(b_x, Q.index.tolist(), sex)
 
     print("=== Steps 2-4: load, shape, SVD fit, sign/scale check ===")
-    print(f"Sex: {SEX}  |  Window: {YEARS[0]}-{YEARS[-1]}  |  Q shape: {Q.shape}")
+    print(f"Sex: {sex}  |  Window: {YEARS[0]}-{YEARS[-1]}  |  Q shape: {Q.shape}")
     print(f"sum(b_x)        = {b_x.sum():.10f}  (expect 1)")
     print(f"sum(k_t)        = {k_t.sum():.2e}   (expect ~0)")
     print(f"share b_x > 0   = {(b_x > 0).mean():.2%}  (expect > 80%)")
@@ -443,7 +453,7 @@ def main():
     see_raw, see_clean = check_innovation_sd(k_t, k_interp)
     a_x_clean, b_x_clean, k_t_clean, S_clean, logM_clean, years_clean = bx_stability_check(logM, YEARS)
     corr_bx_stability = np.corrcoef(b_x, b_x_clean)[0, 1]
-    bx_stability_path = plot_bx_stability(b_x, b_x_clean, Q.index.tolist())
+    bx_stability_path = plot_bx_stability(b_x, b_x_clean, Q.index.tolist(), sex)
 
     print("\n=== Step 6: nuisance-shock diagnostics (2004 tsunami, 2009 war-end) ===")
     print("2004/2009 confirmed VISIBLE in k_t (large spikes) -- not smoothed away by WPP.")
@@ -463,20 +473,20 @@ def main():
     k_proj = project_k_onto_clean_basis(logM, a_x_clean, b_x_clean)
     drift_consistent = check_drift_consistency(k_proj, YEARS)
     see_consistent, k_proj_interp = check_sd_consistency(k_proj, YEARS)
-    kt_proj_path = plot_kt_projected(k_proj, YEARS)
+    kt_proj_path = plot_kt_projected(k_proj, YEARS, sex)
 
     print("\n=== Step 6 (consistency fix): k re-projected onto the adopted 16-year basis ===")
     print("The 18-year fit's own k_t belongs to a DIFFERENT, discarded b_x -- since b_x")
     print("rescales k, that drift/SD do not belong with the adopted basis. Re-estimating")
     print("k_t for all 18 years against the adopted (fixed) b_x instead:")
-    print(f"drift, (k_2018 - k_2001)/17, on projected k = {drift_consistent:.6f}  (expect ~-0.644)")
-    print(f"innovation SD, 2004/2009 interpolated, on projected k = {see_consistent:.4f}  (expect in [0.8, 1.2])")
-    print("  -> THIS drift/SD pair -- not the earlier -0.598/0.88 -- is what feeds Step 8.")
+    print(f"drift, (k_last - k_first)/(n-1), on projected k = {drift_consistent:.6f}  (expect < 0)")
+    print(f"innovation SD, 2004/2009 interpolated, on projected k = {see_consistent:.4f}  (expect > 0, and < raw)")
+    print("  -> THIS drift/SD pair -- not the earlier uncleaned figures -- is what feeds Step 8.")
     print(f"projected k_t plot (all 18 years, spikes visible) saved to {kt_proj_path}")
 
     explained_clean, resid, r2_age = goodness_of_fit(logM_clean, a_x_clean, b_x_clean, k_t_clean, S_clean)
     age_labels = Q.index.tolist()
-    heatmap_path = plot_residual_heatmap(resid, age_labels, years_clean)
+    heatmap_path = plot_residual_heatmap(resid, age_labels, years_clean, sex)
 
     WORKING_AGES = {"15-19", "20-24", "25-29", "30-34", "35-39", "40-44",
                     "45-49", "50-54", "55-59", "60-64"}
@@ -507,7 +517,7 @@ def main():
           "matters more (mortality risk concentrates there) but is still comfortably "
           "above the 0.80 flag line.")
 
-    kt_2008_path = plot_kt_projected_highlight_2008(k_proj, YEARS)
+    kt_2008_path = plot_kt_projected_highlight_2008(k_proj, YEARS, sex)
     diag = diagnose_2008(k_proj, YEARS, drift_consistent, see_consistent, resid, years_clean)
     a_x_15, b_x_15, k_t_15, drift_15, see_15 = refit_excluding_wide_shock(logM, YEARS)
     corr_bx_15_vs_16 = np.corrcoef(b_x_clean, b_x_15)[0, 1]
@@ -530,7 +540,7 @@ def main():
 
     print("\n(b) Refit excluding 2004, 2008, AND 2009 (15 years) -- diagnostic only:")
     print(f"  corr(b_x adopted [16yr], b_x 15yr-refit) = {corr_bx_15_vs_16:.4f}  "
-          f"(vs. 0.8537 for the original 18yr-vs-16yr shift)")
+          f"(vs. {corr_bx_stability:.4f} for the original 18yr-vs-16yr shift)")
     print("    -> b_x barely moves further: consistent with (a) -- the 2008 anomaly "
           "lives mostly off the first principal component, so excluding it doesn't "
           "reshape b_x the way excluding 2004/2009 did.")
@@ -540,12 +550,21 @@ def main():
           "exclusion to 2008-2009 would substantially tighten Step 8's forecast bands, "
           "at the cost of one more year of window and losing 2008 as usable data.")
 
-    print("\nDiagnostic only -- adopted basis (a_x_clean, b_x_clean, drift=-0.644, "
-          "SD=1.096 from the 16-year 2004/2009-excluded fit) is UNCHANGED.")
+    print(f"\nDiagnostic only -- adopted basis (a_x_clean, b_x_clean, drift={drift_consistent:.4f}, "
+          f"SD={see_consistent:.4f} from the 16-year 2004/2009-excluded fit) is UNCHANGED.")
 
     print("\nAll Step 2-7 checks passed. Stopping here per protocol -- forecasting "
           "(Step 8) and qx reconstruction (Step 9) not yet done.")
 
+    return {"sex": sex, "drift": drift_consistent, "sd": see_consistent}
+
 
 if __name__ == "__main__":
-    main()
+    results = [main(sex) for sex in SEXES]
+
+    print("\n\n=== Summary: drift / cleaned innovation SD by sex (adopted 16-year basis) ===")
+    header = f"{'Sex':<12}{'drift':>12}{'SD':>12}"
+    print(header)
+    print("-" * len(header))
+    for r in results:
+        print(f"{r['sex']:<12}{r['drift']:>12.6f}{r['sd']:>12.4f}")
