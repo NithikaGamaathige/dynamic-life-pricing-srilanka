@@ -1,0 +1,16 @@
+metric,value
+cdr_2019,6.715
+cdr_2020,6.039
+cdr_2021,7.402
+cdr_trend_projected_2021,6.874
+yoy_jump_2020_to_2021_pct,22.6
+vs_2019_pct,10.2
+theta_annual_vs_trend,1.077
+theta_annual_vs_2019,1.102
+all_cause_excess_over_trend_2021,11693
+confirmed_covid_deaths_2020,191
+confirmed_covid_deaths_2021,14693
+peak_week_ending,2021-08-29
+peak_week_confirmed_deaths,1409
+weekly_baseline_all_cause,2919
+theta_peak_week_floor,1.483

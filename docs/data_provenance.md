@@ -155,3 +155,113 @@ used for. Updated as each source is acquired.
               tighten Step 8's forecast bands at the cost of a year of window
               and 2008 as usable data — left as an open call for Step 8.
 - Diagnostic plot: `results/diagnostics/lc_kt_projected_2008highlight_Bothsexes.png`.
+
+---
+
+## 6. DCS annual all-cause deaths — Exhibit A magnitude (motivation evidence)
+
+- Publisher:   Department of Census and Statistics, Sri Lanka
+- Publication: "Number of Births, Deaths and Marriages registered by District"
+               — two vintages used: 2000–2023 and 2019–2025
+- Indicator:   National ("Sri Lanka" row) annual registered deaths, ALL-CAUSE,
+               by year of registration
+- Coverage:    2015–2021 used. 2015–2018 from the 2000–2023 vintage;
+               2019–2021 from the newer 2019–2025 vintage
+- Values:      2015 132,011 · 2016 130,912 · 2017 140,357 · 2018 139,498 ·
+               2019 146,397 · 2020 132,371 · 2021 163,990
+- Source URL:  https://www.statistics.gov.lk/VitalStatistics/StaticalInformation
+               (direct PDF, older vintage: http://www.statistics.gov.lk/Resource/en/
+               Population/Vital_Statistics/NumberofBirthsDeathsMarriagesDistrict2000-2023.pdf)
+- Accessed:    2026-09-13   (set to your actual download date)
+- Repo path:   data/raw/dcs/NumberofBirthsDeathsMarriagesDistrict2000-2023.pdf,
+               data/raw/dcs/NumberofBirthsDeathsMarriagesDistrict2019-2025.xlsx
+- Built into:  data/processed/motivation_annual_2015_2021.xlsx (hand-transcribed)
+- Used for:    Exhibit A crude death rate and theta (src/motivation/exhibit_a_magnitude.py)
+- Caveats:     Use the national "Sri Lanka" row — do NOT sum districts (district
+               figures are by place of occurrence, not registration). 2020–2021 are
+               marked provisional in the 2000–2023 vintage (132,431 / 163,936) but are
+               NOT asterisked in the 2019–2025 vintage (132,371 / 163,990); the newer
+               vintage is adopted for 2019–2021 as the more current revision. Vintages
+               differ by a few hundred deaths.
+
+---
+
+## 7. DCS mid-year population — Exhibit A denominator
+
+- Publisher:   Department of Census and Statistics / Registrar General's Department
+- Publication: "Mid-year Population Estimates by Age Group and Sex, 2014–2024"
+- Indicator:   Total mid-year population (in THOUSANDS); full age structure available
+- Coverage:    2015–2021 used
+- Values:      2015 20,970 · 2016 21,209 · 2017 21,453 · 2018 21,670 ·
+               2019 21,803 · 2020 21,919 · 2021 22,156  (thousands)
+- Source URL:  https://www.statistics.gov.lk/Resource/en/Population/Vital_Statistics/
+               Mid-year_population_by_age_group_and_sex_2024.pdf
+- Accessed:    2026-09-13
+- Repo path:   data/raw/dcs/Mid-year_population_by_agegroups_and_sex_2024.pdf
+- Built into:  data/processed/motivation_annual_2015_2021.xlsx (Total row per year)
+- Used for:    Exhibit A denominator; CDR = deaths / midyear_pop_000 (deaths per 1,000)
+- Caveats:     In thousands. Projected from the 2012 Census age distribution — mildly
+               overstated before the 2024 Census (which came in lower); affects CDR
+               levels slightly, negligible on the 2020→2021 jump.
+
+---
+
+## 8. OWID confirmed COVID-19 deaths — Exhibit B speed
+
+- Publisher:   Our World in Data (compiled from national reports; JHU CSSE for the
+               2021 period, WHO thereafter — origin: Sri Lanka Ministry of Health)
+- Dataset:     COVID-19 data, cases_deaths/new_deaths.csv ("Sri Lanka" column)
+- Indicator:   New confirmed COVID-19 deaths (current vintage stored at WEEKLY resolution)
+- Coverage:    Full series; 2021 used for the speed exhibit, 2020 total for Exhibit C
+- Values:      2020 total 191 · 2021 total 14,693 · peak week ending 2021-08-29 = 1,409 ·
+               Aug–Oct 2021 = 66.0% of the year
+- Source URL:  https://github.com/owid/covid-19-data  (raw: https://raw.githubusercontent.com/
+               owid/covid-19-data/master/public/data/cases_deaths/new_deaths.csv)
+- Accessed:    2026-09-13
+- Repo path:   data/raw/owid/new_deaths.csv
+- Used for:    Exhibit B weekly/monthly series, peak week, Aug–Oct share
+               (src/motivation/exhibit_b_speed.py)
+- Caveats:     CONFIRMED deaths only — a lower bound (floor) on true all-cause excess;
+               never combine with the DCS all-cause series (§6). Current OWID vintage is
+               WEEKLY-resolution (a week's total lands on one date) — no true daily figure;
+               use the sitrep (§9) for the daily peak. OWID 2021 total (14,693) differs
+               slightly from the Epidemiology Unit summary (14,979 to 31 Dec) — vintage
+               reconciliation.
+
+---
+
+## 9. WHO–Sri Lanka situation report (30 Sep 2021) — Exhibit B primary source & cross-check
+
+- Publisher:   WHO Country Office Sri Lanka (data: Ministry of Health / Epidemiology Unit)
+- Publication: "COVID-19 Situation Report", 30 September 2021 (data to 29 Sep 2021)
+- Indicator:   Daily and cumulative confirmed COVID deaths; peak-day; 7-day moving average
+- Key figures: death peak 30 Aug 2021 = 216 deaths, 7-day MA = 204; panel-1 cumulative-death
+               progression 7,183 / 8,775 / 10,140 / 11,296 / 12,125 / 12,680
+- Source URL:  https://cdn.who.int/media/docs/default-source/searo/sri-lanka/sitrep_30-sep.pdf
+- Accessed:    2026-09-13
+- Repo path:   data/raw/epid_unit/sitrep_30-sep.pdf
+- Derived:     data/raw/epid_unit/sitrep_peak_anchor.csv (six cumulative points hand-keyed
+               from panel 1)
+- Used for:    (a) primary-source daily-peak citation (216 / 204); (b) cross-validation of
+               the OWID weekly series — clean 7-day increments match OWID exactly
+               (1,365 / 1,156 / 829 / 555), verdict PASS (src/motivation/exhibit_b_speed.py)
+- Caveats:     Confirmed deaths (floor). The first anchor span (21→29 Aug) is 9 days, not a
+               clean week — reported but not asserted in the cross-check.
+
+---
+
+## 10. Epidemiology Unit COVID-19 summary (31 Dec 2021) — wave totals & age caveat
+
+- Publisher:   Epidemiology Unit, Ministry of Health, Sri Lanka
+- Publication: "COVID-19 Epidemiology Sri Lanka" summary, 31 December 2021
+- Indicator:   Confirmed COVID deaths by wave; case-fatality rate; weekly death distribution
+               by age; sex split
+- Key figures: waves 13 / 591 / 14,375 deaths (total 14,979); CFR 0.38 / 0.64 / 2.92;
+               3rd-wave deaths concentrated at older ages
+- Source URL:  https://www.epid.gov.lk   (file: en_6401f1862b0cb_esummery-december.pdf)
+- Accessed:    2026-09-13
+- Repo path:   data/raw/epid_unit/en_6401f1862b0cb_esummery-december.pdf
+- Used for:    Wave-total context and the old-age-concentration caveat (explains why the
+               shock dilutes in the single-index Lee-Carter k_t); Exhibit B narrative
+- Caveats:     Confirmed deaths (floor). Age panel is a percentage distribution, not absolute
+               counts. A different document/date from the 30 Sep sitrep (§9) — cite separately.
