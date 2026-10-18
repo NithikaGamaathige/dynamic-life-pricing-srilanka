@@ -1,0 +1,306 @@
+"""
+Poisson Lee-Carter (Brouhns, Denuit & Vermunt, 2002) -- main mortality basis.
+
+    D(x,t) ~ Poisson( E(x,t) * exp(a_x + b_x * k_t) )
+
+Fitted by maximum likelihood (Goodman's one-parameter-at-a-time Newton updates)
+on the SAME adopted design as the SVD basis in src/fit_lee_carter.py:
+21 abridged ages (0, 1-4, 5-9, ..., 95-99; 100+ dropped), window 2001-2018,
+a_x and b_x estimated on the 16 non-shock years (2004 and 2009 excluded).
+k_t for the excluded years 2004/2009, and out-of-sample for 2019-2023, is
+then re-estimated with a_x, b_x held fixed by solving each year's own Poisson
+score equation (the likelihood analogue of the least-squares re-projection).
+
+The SVD + least-squares basis is refitted here as the cross-check, and both
+are reported side by side.
+
+Run from the repository root:
+    python src/mortality/fit_poisson_lee_carter.py
+"""
+
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+# Re-use the SVD basis functions so the cross-check is exactly the adopted SVD basis.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # -> src/
+from fit_lee_carter import (load_qx_matrix, qx_to_mx, fit_svd,
+                            project_k_onto_clean_basis, SEXES, YEARS, SHOCK_YEARS)
+
+# ----------------------------------------------------------------- CONFIG
+DEATHS_PATH = Path("data/raw/un_wpp/deaths_single_age_sri_lanka_2000_2023.csv")
+POP_PATH = Path("data/raw/un_wpp/population_single_age_sri_lanka_2000_2023.csv")
+FIG_DIR = Path("results/diagnostics")
+TAB_DIR = Path("results/tables")
+
+OOS_YEARS = list(range(2019, 2024))   # out-of-sample years, 2019-2023
+AGE_STARTS = [0, 1] + list(range(5, 100, 5))
+AGE_LABELS = ["0", "1-4"] + [f"{s}-{s + 4}" for s in range(5, 100, 5)]
+
+
+# ----------------------------------------------------------------- P1: deaths and exposures
+def single_to_group(age_start):
+    """Map a single age (0..99) to the start of its abridged group."""
+    if age_start == 0:
+        return 0
+    if age_start <= 4:
+        return 1
+    return 5 * (age_start // 5)
+
+
+def load_counts(path, sex, years):
+    """Single-age WPP counts -> 21 abridged groups x years (100+ dropped)."""
+    df = pd.read_csv(path, encoding="utf-8-sig")
+    sub = df[(df.Sex == sex) & (df.Time.isin(years)) & (df.AgeStart < 100)].copy()
+    sub["group"] = sub.AgeStart.apply(single_to_group)
+    M = sub.pivot_table(index="group", columns="Time", values="Value", aggfunc="sum")
+    M = M.reindex(index=AGE_STARTS, columns=years)
+    assert M.shape == (21, len(years)), f"expected 21 x {len(years)}, got {M.shape}"
+    assert M.isna().sum().sum() == 0, f"gaps in {path.name}"
+    assert (M.to_numpy() > 0).all(), f"non-positive count in {path.name}"
+    M.index = AGE_LABELS
+    return M
+
+
+# ----------------------------------------------------------------- P2: Poisson Lee-Carter fit
+def poisson_loglik(D, E, a, b, k):
+    """Poisson log-likelihood, dropping the constant -log(D!) term."""
+    mu = E * np.exp(a[:, None] + np.outer(b, k))
+    return (D * np.log(mu) - mu).sum()
+
+
+def normalise(a, b, k):
+    """Lee-Carter identification: sum(b)=1, sum(k)=0. The fitted rates do not change."""
+    kbar = k.mean()
+    a = a + b * kbar
+    k = (k - kbar) * b.sum()
+    b = b / b.sum()
+    return a, b, k
+
+
+def fit_poisson_lc(D, E, tol=1e-10, max_iter=50000):
+    """Goodman's algorithm, as in Brouhns, Denuit & Vermunt (2002).
+    Each update is one Newton step on one parameter group with the others fixed:
+        a_x += sum_t (D - Dhat)       / sum_t Dhat
+        k_t += sum_x (D - Dhat) b_x   / sum_x Dhat b_x^2
+        b_x += sum_t (D - Dhat) k_t   / sum_t Dhat k_t^2
+    Started from the SVD of log(D/E), so it converges quickly."""
+    logm = np.log(D / E)
+    a = logm.mean(axis=1)
+    b, k, _ = fit_svd(logm - a[:, None])
+
+    for it in range(1, max_iter + 1):
+        a_old, b_old, k_old = a.copy(), b.copy(), k.copy()
+        Dhat = E * np.exp(a[:, None] + np.outer(b, k))
+        a = a + (D - Dhat).sum(axis=1) / Dhat.sum(axis=1)
+
+        Dhat = E * np.exp(a[:, None] + np.outer(b, k))
+        k = k + ((D - Dhat) * b[:, None]).sum(axis=0) / (Dhat * b[:, None] ** 2).sum(axis=0)
+        k = k - k.mean()                     # keep sum(k)=0 during iterations
+
+        Dhat = E * np.exp(a[:, None] + np.outer(b, k))
+        b = b + ((D - Dhat) * k[None, :]).sum(axis=1) / (Dhat * k[None, :] ** 2).sum(axis=1)
+
+        # stop when no parameter moves by more than tol
+        change = max(np.abs(a - a_old).max(), np.abs(b - b_old).max(), np.abs(k - k_old).max())
+        if change < tol:
+            break
+    else:
+        raise RuntimeError(f"Poisson Lee-Carter did not converge in {max_iter} iterations")
+
+    a, b, k = normalise(a, b, k)
+    return a, b, k, it, poisson_loglik(D, E, a, b, k)
+
+
+def check_score_equations(D, E, a, b, k):
+    """At the MLE the first-order conditions hold: per age, fitted deaths = actual
+    deaths summed over years; per year, sum_x b_x (D - Dhat) = 0."""
+    Dhat = E * np.exp(a[:, None] + np.outer(b, k))
+    rel_age = np.abs((D - Dhat).sum(axis=1)) / D.sum(axis=1)
+    score_k = np.abs(((D - Dhat) * b[:, None]).sum(axis=0)) / D.sum(axis=0)
+    assert rel_age.max() < 1e-6, f"a_x score not zero (max rel {rel_age.max():.2e})"
+    assert score_k.max() < 1e-6, f"k_t score not zero (max rel {score_k.max():.2e})"
+    assert abs(b.sum() - 1) < 1e-9 and abs(k.sum()) < 1e-9, "normalisation broken"
+    assert (b > 0).mean() > 0.8, "b_x should be predominantly positive"
+    return rel_age.max(), score_k.max()
+
+
+# ----------------------------------------------------------------- P3: k_t with a_x, b_x fixed
+def k_given_basis(D_t, E_t, a, b, k0=0.0, tol=1e-12, max_iter=100):
+    """One year's k: solve sum_x b_x (D - E exp(a + b k)) = 0 by Newton.
+    The log-likelihood is concave in k, so this has a unique root."""
+    k = k0
+    for _ in range(max_iter):
+        Dhat = E_t * np.exp(a + b * k)
+        step = (b * (D_t - Dhat)).sum() / (b ** 2 * Dhat).sum()
+        k += step
+        if abs(step) < tol:
+            return k
+    raise RuntimeError("k_t Newton step did not converge")
+
+
+# ----------------------------------------------------------------- P4: deviance and fit
+def deviance(D, Dhat):
+    """Poisson deviance, total and residuals (signed)."""
+    dev_cell = 2 * (D * np.log(D / Dhat) - (D - Dhat))
+    resid = np.sign(D - Dhat) * np.sqrt(np.maximum(dev_cell, 0))
+    return dev_cell.sum(), resid
+
+
+# ----------------------------------------------------------------- P5: random walk with drift
+def drift_and_sd(k, years):
+    """Same conventions as the SVD basis: endpoint drift over all 18 years;
+    innovation SD after replacing 2004 and 2009 by the mean of their neighbours."""
+    drift = (k[-1] - k[0]) / (len(years) - 1)
+    k_interp = k.copy()
+    for y in SHOCK_YEARS:
+        i = years.index(y)
+        k_interp[i] = (k[i - 1] + k[i + 1]) / 2
+    see = np.diff(k_interp).std(ddof=1)
+    return drift, see
+
+
+# ----------------------------------------------------------------- plots
+def plot_compare_bx(b_p, b_s, sex):
+    FIG_DIR.mkdir(parents=True, exist_ok=True)
+    plt.figure(figsize=(9, 4))
+    plt.plot(AGE_LABELS, b_p, marker="o", label="Poisson LC (adopted)")
+    plt.plot(AGE_LABELS, b_s, marker="s", ls="--", label="SVD + least squares (cross-check)")
+    plt.xticks(rotation=60); plt.ylabel("b(x)"); plt.legend()
+    plt.title(f"b(x): Poisson vs SVD -- {sex}, 16-yr basis")
+    plt.tight_layout()
+    path = FIG_DIR / f"plc_bx_compare_{sex.replace(' ', '_').lower()}.png"
+    plt.savefig(path, dpi=130); plt.close()
+    return path
+
+
+def plot_compare_kt(years_all, k_p, years_svd, k_s, drift, see, sex):
+    plt.figure(figsize=(9, 4))
+    plt.plot(years_all, k_p, marker="o", label="Poisson LC")
+    plt.plot(years_svd, k_s, marker="s", ls="--", label="SVD + least squares")
+    # 95% random-walk prediction band from 2018, Poisson basis
+    i18 = years_all.index(2018)
+    h = np.arange(0, len(years_all) - i18)
+    centre = k_p[i18] + drift * h
+    plt.fill_between(years_all[i18:], centre - 1.96 * see * np.sqrt(h),
+                     centre + 1.96 * see * np.sqrt(h), alpha=0.2, label="95% RWD band from 2018")
+    for y in SHOCK_YEARS:
+        plt.axvline(y, color="grey", ls=":", lw=1)
+    plt.axvline(2018.5, color="black", lw=0.8)
+    plt.ylabel("k(t)"); plt.legend(); plt.title(f"k(t): Poisson vs SVD -- {sex}")
+    plt.tight_layout()
+    path = FIG_DIR / f"plc_kt_compare_{sex.replace(' ', '_').lower()}.png"
+    plt.savefig(path, dpi=130); plt.close()
+    return path
+
+
+def plot_deviance_residuals(resid, years, sex):
+    plt.figure(figsize=(9, 5))
+    lim = np.abs(resid).max()
+    plt.imshow(resid, aspect="auto", cmap="RdBu_r", vmin=-lim, vmax=lim)
+    plt.colorbar(label="deviance residual")
+    plt.yticks(range(21), AGE_LABELS); plt.xticks(range(len(years)), years, rotation=60)
+    plt.title(f"Poisson LC deviance residuals -- {sex}, 16 fitted years")
+    plt.tight_layout()
+    path = FIG_DIR / f"plc_devres_{sex.replace(' ', '_').lower()}.png"
+    plt.savefig(path, dpi=130); plt.close()
+    return path
+
+
+# ----------------------------------------------------------------- main
+def main(sex):
+    years_all = YEARS + OOS_YEARS                                   # 2001-2023
+    D_all = load_counts(DEATHS_PATH, sex, years_all).to_numpy(float)
+    E_all = load_counts(POP_PATH, sex, years_all).to_numpy(float)
+
+    fit_years = [y for y in YEARS if y not in SHOCK_YEARS]          # 16 years
+    fit_idx = [years_all.index(y) for y in fit_years]
+    D, E = D_all[:, fit_idx], E_all[:, fit_idx]
+
+    # P2: fit the basis on the 16 clean years
+    a, b, k_fit, n_iter, ll = fit_poisson_lc(D, E)
+    score_a, score_k = check_score_equations(D, E, a, b, k_fit)
+
+    # P3: k for every year 2001-2023 with a_x, b_x fixed
+    k_all = np.array([k_given_basis(D_all[:, j], E_all[:, j], a, b) for j in range(len(years_all))])
+    assert np.allclose(k_all[fit_idx], k_fit, atol=1e-6), \
+        "re-solved k for the fitted years should reproduce the MLE k"
+
+    # P4: deviance explained vs an age-only model log m = a_x (no time effect)
+    Dhat = E * np.exp(a[:, None] + np.outer(b, k_fit))
+    dev_lc, resid = deviance(D, Dhat)
+    a0 = np.log(D.sum(axis=1) / E.sum(axis=1))
+    dev_null, _ = deviance(D, E * np.exp(a0)[:, None])
+    dev_explained = 1 - dev_lc / dev_null
+
+    # P5: drift and SD on the 18-year window, plus out-of-sample z-scores
+    k18 = k_all[:len(YEARS)]
+    drift, see = drift_and_sd(k18, YEARS)
+    i18 = years_all.index(2018)
+    z = {y: (k_all[years_all.index(y)] - (k_all[i18] + drift * (y - 2018))) / (see * np.sqrt(y - 2018))
+         for y in OOS_YEARS}
+
+    # Fitted vs actual total deaths by year (the quantity Lee & Carter's second stage matches)
+    Dhat_all = E_all * np.exp(a[:, None] + np.outer(b, k_all))
+    tot_ratio = Dhat_all.sum(axis=0) / D_all.sum(axis=0)
+
+    # P6: SVD + least-squares cross-check (the existing adopted basis, from qx)
+    Q = load_qx_matrix(sex, YEARS)
+    M, _ = qx_to_mx(Q)
+    logM = np.log(M)
+    keep = np.array([y not in SHOCK_YEARS for y in YEARS])
+    a_s = logM[:, keep].mean(axis=1)
+    b_s, _, _ = fit_svd(logM[:, keep] - a_s[:, None])
+    k_s = project_k_onto_clean_basis(logM, a_s, b_s)
+    drift_s, see_s = drift_and_sd(k_s, YEARS)
+    corr_b = np.corrcoef(b, b_s)[0, 1]
+    corr_k = np.corrcoef(k18, k_s)[0, 1]
+
+    # ---- save
+    TAB_DIR.mkdir(parents=True, exist_ok=True)
+    tag = sex.replace(" ", "_").lower()
+    pd.DataFrame({"age": AGE_LABELS, "a_x_poisson": a, "b_x_poisson": b,
+                  "a_x_svd": a_s, "b_x_svd": b_s}).to_csv(
+        TAB_DIR / f"plc_params_{tag}.csv", index=False)
+    k_s_full = np.r_[k_s, [np.nan] * len(OOS_YEARS)]
+    pd.DataFrame({"year": years_all, "k_poisson": k_all, "k_svd": k_s_full,
+                  "in_fit": [y in fit_years for y in years_all],
+                  "deaths_actual": D_all.sum(axis=0), "deaths_fitted": Dhat_all.sum(axis=0)}
+                 ).to_csv(TAB_DIR / f"plc_kt_{tag}.csv", index=False)
+    p1 = plot_compare_bx(b, b_s, sex)
+    p2 = plot_compare_kt(years_all, k_all, YEARS, k_s, drift, see, sex)
+    p3 = plot_deviance_residuals(resid, fit_years, sex)
+
+    # ---- report
+    print(f"\n=== {sex} ===")
+    print(f"Converged in {n_iter} iterations; log-lik {ll:,.1f}")
+    print(f"Score checks: max |a_x score| {score_a:.1e}, max |k_t score| {score_k:.1e}  (PASS)")
+    print(f"Deviance explained vs age-only model: {dev_explained:.4%}")
+    print(f"b_x corr Poisson vs SVD: {corr_b:.4f};  max |diff| {np.abs(b - b_s).max():.4f} "
+          f"at age {AGE_LABELS[int(np.argmax(np.abs(b - b_s)))]}")
+    print(f"k_t corr Poisson vs SVD (2001-2018): {corr_k:.4f}")
+    print(f"{'':<22}{'drift':>10}{'SD':>10}")
+    print(f"{'Poisson LC':<22}{drift:>10.4f}{see:>10.4f}")
+    print(f"{'SVD + least squares':<22}{drift_s:>10.4f}{see_s:>10.4f}")
+    print("Out-of-sample k vs RWD from 2018 (z-score; |z|>1.96 = outside 95% band):")
+    for y in OOS_YEARS:
+        print(f"  {y}: k = {k_all[years_all.index(y)]:8.3f}   z = {z[y]:6.2f}")
+    print("Fitted / actual total deaths: "
+          + ", ".join(f"{y}: {r:.3f}" for y, r in zip(years_all, tot_ratio)
+                      if y in SHOCK_YEARS or y in OOS_YEARS))
+    print(f"Saved: {p1}, {p2}, {p3}")
+    return {"sex": sex, "drift": drift, "sd": see, "drift_svd": drift_s, "sd_svd": see_s}
+
+
+if __name__ == "__main__":
+    results = [main(s) for s in SEXES]
+    print("\nSummary (adopted basis = Poisson LC)")
+    print(f"{'Sex':<12}{'drift':>10}{'SD':>10}{'drift_svd':>12}{'SD_svd':>10}")
+    for r in results:
+        print(f"{r['sex']:<12}{r['drift']:>10.4f}{r['sd']:>10.4f}"
+              f"{r['drift_svd']:>12.4f}{r['sd_svd']:>10.4f}")
