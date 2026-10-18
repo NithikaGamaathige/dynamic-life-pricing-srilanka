@@ -329,6 +329,41 @@ def refit_excluding_wide_shock(logM, years):
 
     return a_x_15, b_x_15, k_t_15, drift_15, see_15
 
+def check_ax_shape(a_x, age_labels):
+    """Structural check on the Lee-Carter age profile a(x) (time-average log
+    central rate). Expect the standard human mortality shape: high at infancy,
+    a minimum in childhood (5-9 or 10-14), then rising steadily through adult
+    ages (Gompertz region) to a maximum at the oldest closed group (95-99)."""
+    i_min, i_max = int(np.argmin(a_x)), int(np.argmax(a_x))
+    assert age_labels[i_min] in ("5-9", "10-14"), (
+        f"a(x) minimum at {age_labels[i_min]} -- expected 5-9 or 10-14; check age ordering"
+    )
+    assert i_max == len(a_x) - 1, (
+        f"a(x) maximum at {age_labels[i_max]} -- expected the oldest group {age_labels[-1]}"
+    )
+    assert a_x[0] > a_x[1], "a(0) should exceed a(1-4): infant mortality above early childhood"
+    i30 = age_labels.index("30-34")
+    assert (np.diff(a_x[i30:]) > 0).all(), "a(x) should rise strictly with age from 30-34 upward"
+    return age_labels[i_min], age_labels[i_max]
+
+
+def plot_ax(a_x_adopted, a_x_full, age_labels, sex):
+    """a(x) on the ADOPTED 16-year basis (2004/2009 excluded), with the discarded
+    18-year a(x) dashed for comparison. a(x) is the time-average of ln m(x,t), so
+    exp(a(x)) is the average central death rate at each age over the window."""
+    FIG_DIR.mkdir(parents=True, exist_ok=True)
+    x = range(len(a_x_adopted))
+    plt.figure(figsize=(7, 4.5))
+    plt.plot(x, a_x_adopted, "o-", label="adopted basis (16 yr, 2004/2009 excluded)")
+    plt.plot(x, a_x_full, "s--", alpha=0.6, label="full window (18 yr, 2004/2009 in)")
+    plt.xticks(x, age_labels, rotation=90)
+    plt.xlabel("Age group"); plt.ylabel("a(x) = mean of ln m(x,t)")
+    plt.title(f"Lee-Carter a(x) -- {sex}, {YEARS[0]}-{YEARS[-1]}")
+    plt.legend(); plt.grid(True, alpha=0.3); plt.tight_layout()
+    path = FIG_DIR / f"lc_ax_{sex.replace(' ', '')}.png"
+    plt.savefig(path, dpi=130); plt.close()
+    return path
+
 
 # ----------------------------------------------------------------- PLOTS
 def plot_kt(k_t, years, sex):
@@ -454,6 +489,10 @@ def main(sex):
     a_x_clean, b_x_clean, k_t_clean, S_clean, logM_clean, years_clean = bx_stability_check(logM, YEARS)
     corr_bx_stability = np.corrcoef(b_x, b_x_clean)[0, 1]
     bx_stability_path = plot_bx_stability(b_x, b_x_clean, Q.index.tolist(), sex)
+    ax_min, ax_max = check_ax_shape(a_x_clean, Q.index.tolist())
+    ax_path = plot_ax(a_x_clean, lc_ax, Q.index.tolist(), sex)
+    ax_shift = np.abs(a_x_clean - lc_ax)
+    i_shift = int(np.argmax(ax_shift))
 
     print("\n=== Step 6: nuisance-shock diagnostics (2004 tsunami, 2009 war-end) ===")
     print("2004/2009 confirmed VISIBLE in k_t (large spikes) -- not smoothed away by WPP.")
@@ -469,6 +508,10 @@ def main(sex):
     print("  -> a material shift (protocol flags material as << ~0.99): adopt the "
           "shock-excluded (16-year) a_x/b_x as the clean basis going forward.")
     print(f"b_x stability plot saved to {bx_stability_path}")
+    print(f"a(x) shape check passed: minimum at {ax_min}, maximum at {ax_max}")
+    print(f"largest a(x) shift, 18yr -> 16yr: {ax_shift[i_shift]:.4f} at age {Q.index[i_shift]} "
+          f"(log scale; ~{(np.exp(ax_shift[i_shift]) - 1) * 100:.0f}% in the average rate)")
+    print(f"a(x) plot saved to {ax_path}")
 
     k_proj = project_k_onto_clean_basis(logM, a_x_clean, b_x_clean)
     drift_consistent = check_drift_consistency(k_proj, YEARS)
