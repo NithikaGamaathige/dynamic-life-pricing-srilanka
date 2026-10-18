@@ -164,6 +164,36 @@ def drift_and_sd(k, years):
         k_interp[i] = (k[i - 1] + k[i + 1]) / 2
     see = np.diff(k_interp).std(ddof=1)
     return drift, see
+VIS_THRESHOLD = 2.0   # C2: a year is a visible shock if both its changes exceed 2 robust SDs
+
+
+def shock_visibility(k, years):
+    """C2 decision rule: 'diagnose first, dummy only if visible'.
+    Each change dk(t) = k(t) - k(t-1) is standardised against NORMAL years only:
+        z(t) = (dk(t) - d_normal) / sd_normal,
+    where d_normal and sd_normal are the mean and SD of dk after removing the
+    changes into AND out of every candidate shock year. Using the ordinary SD
+    would let the spikes inflate the yardstick and hide themselves (masking).
+    A candidate year s is VISIBLE if dk(s) is a jump up and dk(s+1) a jump
+    down, both beyond VIS_THRESHOLD. The MAD-based SD is a second robust check."""
+    years = list(years)
+    dk = np.diff(k)
+    t = years[1:]
+    affected = set(SHOCK_YEARS) | {s + 1 for s in SHOCK_YEARS}
+    normal = np.array([y not in affected for y in t])
+    d_normal = dk[normal].mean()
+    sd_normal = dk[normal].std(ddof=1)
+    sd_mad = 1.4826 * np.median(np.abs(dk - np.median(dk)))
+    z = (dk - d_normal) / sd_normal
+    z_mad = (dk - np.median(dk)) / sd_mad
+
+    verdict = {}
+    for s in SHOCK_YEARS:
+        z_in, z_out = z[t.index(s)], z[t.index(s + 1)]
+        verdict[s] = (z_in > VIS_THRESHOLD) and (z_out < -VIS_THRESHOLD)
+    others = {y: z[i] for i, y in enumerate(t) if y not in affected and abs(z[i]) > VIS_THRESHOLD}
+    return dict(dk=dk, years_dk=t, z=z, z_mad=z_mad, d_normal=d_normal, sd_normal=sd_normal,
+                sd_raw=dk.std(ddof=1), sd_mad=sd_mad, verdict=verdict, others=others)
 
 def fit_rwd_with_dummies(k, years):
     """Lee-Carter (1992) form: random walk with drift plus one intervention
@@ -223,6 +253,24 @@ def plot_compare_kt(years_all, k_p, years_svd, k_s, drift, see, sex):
     plt.savefig(path, dpi=130); plt.close()
     return path
 
+def plot_dk(vis, sex):
+    """C1: year-on-year changes in k(t), with the C2 threshold band."""
+    t, dk = vis["years_dk"], vis["dk"]
+    lo = vis["d_normal"] - VIS_THRESHOLD * vis["sd_normal"]
+    hi = vis["d_normal"] + VIS_THRESHOLD * vis["sd_normal"]
+    affected = set(SHOCK_YEARS) | {s + 1 for s in SHOCK_YEARS}
+    colours = ["tab:red" if y in affected else "tab:blue" for y in t]
+    plt.figure(figsize=(9, 4))
+    plt.bar(t, dk, color=colours)
+    plt.axhline(vis["d_normal"], color="black", lw=0.8, label=f"mean change, normal years ({vis['d_normal']:.2f})")
+    plt.axhspan(lo, hi, color="grey", alpha=0.2, label=f"\u00b1{VIS_THRESHOLD:g} robust SD")
+    plt.axhline(0, color="grey", lw=0.5)
+    plt.xticks(t, rotation=60); plt.ylabel("\u0394k(t) = k(t) \u2212 k(t\u22121)")
+    plt.title(f"Year-on-year change in k(t), Poisson basis -- {sex} (red: into/out of 2004, 2009)")
+    plt.legend(loc="upper right", fontsize=8); plt.tight_layout()
+    path = FIG_DIR / f"plc_dk_{sex.replace(' ', '_').lower()}.png"
+    plt.savefig(path, dpi=130); plt.close()
+    return path
 
 def plot_deviance_residuals(resid, years, sex):
     plt.figure(figsize=(9, 5))
@@ -265,6 +313,12 @@ def main(sex):
 
     # P5: drift and SD on the 18-year window, plus out-of-sample z-scores
     k18 = k_all[:len(YEARS)]
+        # C2: dummies are only justified if the shocks are visible in k
+    vis = shock_visibility(k18, YEARS)
+    for s, ok in vis["verdict"].items():
+        assert ok, (f"{s} is NOT a visible shock under the C2 rule -- do not dummy it; "
+                    "revisit SHOCK_YEARS and the protocol")
+    p4 = plot_dk(vis, sex)
     drift, see, shocks, df_resid = fit_rwd_with_dummies(k18, YEARS)   # adopted (dummy model)
     drift_i, see_i = drift_and_sd(k18, YEARS)                         # interpolation cross-check
     assert abs(drift - drift_i) < 1e-9, "dummy and interpolation drifts should be identical"
@@ -311,6 +365,19 @@ def main(sex):
     print(f"b_x corr Poisson vs SVD: {corr_b:.4f};  max |diff| {np.abs(b - b_s).max():.4f} "
           f"at age {AGE_LABELS[int(np.argmax(np.abs(b - b_s)))]}")
     print(f"k_t corr Poisson vs SVD (2001-2018): {corr_k:.4f}")
+    print(f"C2 shock visibility (threshold {VIS_THRESHOLD:g} robust SD; "
+          f"normal-year mean change {vis['d_normal']:.3f}, SD {vis['sd_normal']:.3f}; "
+          f"ordinary SD {vis['sd_raw']:.3f}, MAD-SD {vis['sd_mad']:.3f}):")
+    for s in SHOCK_YEARS:
+        i_in, i_out = vis["years_dk"].index(s), vis["years_dk"].index(s + 1)
+        print(f"  {s}: z into = {vis['z'][i_in]:6.1f}, z out = {vis['z'][i_out]:6.1f}  "
+              f"(MAD: {vis['z_mad'][i_in]:6.1f}, {vis['z_mad'][i_out]:6.1f})  -> "
+              f"{'VISIBLE' if vis['verdict'][s] else 'not visible'}")
+    if vis["others"]:
+        print("  Other changes beyond threshold (not dummied -- see C7/F2): "
+              + ", ".join(f"{y}: z = {z:.1f}" for y, z in vis["others"].items()))
+    else:
+        print("  No other year's change exceeds the threshold.")
     print(f"Random walk with drift + shock dummies ({df_resid} residual df):")
     print(f"{'':<34}{'drift':>10}{'SD':>10}{'g_2004 (SE)':>18}{'g_2009 (SE)':>18}")
     print(f"{'Poisson LC, dummies (adopted)':<34}{drift:>10.4f}{see:>10.4f}"
@@ -324,7 +391,7 @@ def main(sex):
     print("Fitted / actual total deaths: "
           + ", ".join(f"{y}: {r:.3f}" for y, r in zip(years_all, tot_ratio)
                       if y in SHOCK_YEARS or y in OOS_YEARS))
-    print(f"Saved: {p1}, {p2}, {p3}")
+    print(f"Saved: {p1}, {p2}, {p3}, {p4}")
     return {"sex": sex, "drift": drift, "sd": see, "g2004": shocks[2004][0], "g2009": shocks[2009][0],
             "drift_svd": drift_s, "sd_svd": see_s}
 
