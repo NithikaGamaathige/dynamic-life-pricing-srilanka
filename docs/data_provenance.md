@@ -265,3 +265,38 @@ used for. Updated as each source is acquired.
                shock dilutes in the single-index Lee-Carter k_t); Exhibit B narrative
 - Caveats:     Confirmed deaths (floor). Age panel is a percentage distribution, not absolute
                counts. A different document/date from the 30 Sep sitrep (§9) — cite separately.
+
+---
+
+## 11. UN WPP 2024 — single-age deaths and population (exposures for Lee-Carter second stage & stress calibration)
+
+- Publisher:   UN DESA Population Division, World Population Prospects 2024 (UN Data Portal)
+- Indicators:  69 "Deaths by 1-year age groups and sex"; 47 "Population by 1-year age groups and sex"
+- Coverage:    Sri Lanka, variant Median, 2000-2023 (24 years), ages 0-99 plus 100+ (101 ages),
+               Male / Female / Both sexes; 7,272 rows x 27 columns in each file
+- Source URL:  https://population.un.org/dataportal/
+- Accessed:    2026-10-18
+- Repo paths:  data/raw/un_wpp/deaths_single_age_sri_lanka_2000_2023.csv
+               data/raw/un_wpp/population_single_age_sri_lanka_2000_2023.csv
+               (unmodified downloads, renamed only)
+- Used for:    (a) second-stage fit of k_t (Poisson Lee-Carter or death-matching), which needs
+               deaths and exposures; (b) 2022-2023 values for the 2022-crisis stress scenario
+- Validation:  No duplicates, blanks or negatives; Male + Female = Both; population in persons
+               (Both sexes 22.4M in 2019), deaths in counts (151,041 in 2019). Aggregated to the
+               abridged age groups, deaths/population agrees with the rate implied by the qx file,
+               m = -ln(1-q)/n, to within about +/-1% for ages 0-64.
+- Caveats:
+    1. Old-age gap: for ages 65+ the ratio of deaths/population to the qx-implied rate falls
+       (about 0.97 at 80-84, 0.92 at 95-99). Likely cause: constant-force approximation and
+       exposure weighting within wide age groups. Noted, not treated as an error. Rates built
+       from deaths/population (Poisson Lee-Carter) avoid it; rates built from qx would
+       overstate predicted deaths at 80+ by about 3-8%.
+    2. Population exposures are model-based: EstimateMethod is "Interpolation" for 2000-2012
+       and "Projection" for 2013-2023 (last census before WPP 2024 was 2012). WPP 2019
+       population (22.41M) is about 3% above the DCS mid-year estimate (21.80M); the 2024
+       census came in lower still. Treat as a caveat on exposure levels.
+    3. WPP deaths are modelled estimates, not observed counts, and differ from DCS registered
+       deaths: 2019 151,041 vs 146,397; 2021 169,409 vs 163,990. WPP peaks in 2021 and falls
+       in 2022 (159,013), whereas DCS registered deaths rise from 163,990 (2021) to 179,792
+       (2022). This is consistent with, but does not prove, some 2021 deaths being registered
+       in 2022 (see §6 caveat on registration timing).
