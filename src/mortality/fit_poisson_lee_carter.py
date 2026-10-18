@@ -26,6 +26,7 @@ import pandas as pd
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import statsmodels.api as sm
 
 # Re-use the SVD basis functions so the cross-check is exactly the adopted SVD basis.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # -> src/
@@ -164,6 +165,30 @@ def drift_and_sd(k, years):
     see = np.diff(k_interp).std(ddof=1)
     return drift, see
 
+def fit_rwd_with_dummies(k, years):
+    """Lee-Carter (1992) form: random walk with drift plus one intervention
+    dummy per shock year, fitted by OLS on the yearly changes of k:
+        dk_t = d + sum_s g_s * P_s(t) + e_t,    e_t ~ N(0, sigma^2)
+    P_s(t) = +1 in shock year s, -1 in year s+1, 0 otherwise: a one-year spike
+    in the LEVEL of k is a jump up and an equal jump back in the CHANGES.
+    g_s is the estimated size of shock s in k units, with a standard error."""
+    years = list(years)
+    dk = np.diff(k)
+    t = np.array(years[1:])
+    X = np.column_stack([np.ones(len(dk))] +
+                        [(t == s).astype(float) - (t == s + 1).astype(float) for s in SHOCK_YEARS])
+    res = sm.OLS(dk, X).fit()
+    drift = res.params[0]
+    sigma = np.sqrt(res.scale)        # SSR / (n - p): 17 changes - 3 parameters = 14 df
+    shocks = {s: (res.params[i + 1], res.bse[i + 1]) for i, s in enumerate(SHOCK_YEARS)}
+
+    # Coding check: with this coding OLS gives g_s = k_s - (k_{s-1} + k_{s+1}) / 2 exactly,
+    # and the drift is still the plain mean of the changes.
+    for s, (g, _) in shocks.items():
+        i = years.index(s)
+        assert abs(g - (k[i] - (k[i - 1] + k[i + 1]) / 2)) < 1e-8, f"dummy coding check failed for {s}"
+    assert abs(drift - dk.mean()) < 1e-9, "dummy drift should equal the mean yearly change"
+    return drift, sigma, shocks, int(res.df_resid)
 
 # ----------------------------------------------------------------- plots
 def plot_compare_bx(b_p, b_s, sex):
@@ -240,7 +265,9 @@ def main(sex):
 
     # P5: drift and SD on the 18-year window, plus out-of-sample z-scores
     k18 = k_all[:len(YEARS)]
-    drift, see = drift_and_sd(k18, YEARS)
+    drift, see, shocks, df_resid = fit_rwd_with_dummies(k18, YEARS)   # adopted (dummy model)
+    drift_i, see_i = drift_and_sd(k18, YEARS)                         # interpolation cross-check
+    assert abs(drift - drift_i) < 1e-9, "dummy and interpolation drifts should be identical"
     i18 = years_all.index(2018)
     z = {y: (k_all[years_all.index(y)] - (k_all[i18] + drift * (y - 2018))) / (see * np.sqrt(y - 2018))
          for y in OOS_YEARS}
@@ -257,7 +284,7 @@ def main(sex):
     a_s = logM[:, keep].mean(axis=1)
     b_s, _, _ = fit_svd(logM[:, keep] - a_s[:, None])
     k_s = project_k_onto_clean_basis(logM, a_s, b_s)
-    drift_s, see_s = drift_and_sd(k_s, YEARS)
+    drift_s, see_s, shocks_s, _ = fit_rwd_with_dummies(k_s, YEARS)
     corr_b = np.corrcoef(b, b_s)[0, 1]
     corr_k = np.corrcoef(k18, k_s)[0, 1]
 
@@ -284,9 +311,13 @@ def main(sex):
     print(f"b_x corr Poisson vs SVD: {corr_b:.4f};  max |diff| {np.abs(b - b_s).max():.4f} "
           f"at age {AGE_LABELS[int(np.argmax(np.abs(b - b_s)))]}")
     print(f"k_t corr Poisson vs SVD (2001-2018): {corr_k:.4f}")
-    print(f"{'':<22}{'drift':>10}{'SD':>10}")
-    print(f"{'Poisson LC':<22}{drift:>10.4f}{see:>10.4f}")
-    print(f"{'SVD + least squares':<22}{drift_s:>10.4f}{see_s:>10.4f}")
+    print(f"Random walk with drift + shock dummies ({df_resid} residual df):")
+    print(f"{'':<34}{'drift':>10}{'SD':>10}{'g_2004 (SE)':>18}{'g_2009 (SE)':>18}")
+    print(f"{'Poisson LC, dummies (adopted)':<34}{drift:>10.4f}{see:>10.4f}"
+          + "".join(f"{g:>10.3f} ({se:.3f})" for g, se in shocks.values()))
+    print(f"{'Poisson LC, interpolation (check)':<34}{drift_i:>10.4f}{see_i:>10.4f}")
+    print(f"{'SVD + least squares, dummies':<34}{drift_s:>10.4f}{see_s:>10.4f}"
+          + "".join(f"{g:>10.3f} ({se:.3f})" for g, se in shocks_s.values()))
     print("Out-of-sample k vs RWD from 2018 (z-score; |z|>1.96 = outside 95% band):")
     for y in OOS_YEARS:
         print(f"  {y}: k = {k_all[years_all.index(y)]:8.3f}   z = {z[y]:6.2f}")
@@ -294,13 +325,14 @@ def main(sex):
           + ", ".join(f"{y}: {r:.3f}" for y, r in zip(years_all, tot_ratio)
                       if y in SHOCK_YEARS or y in OOS_YEARS))
     print(f"Saved: {p1}, {p2}, {p3}")
-    return {"sex": sex, "drift": drift, "sd": see, "drift_svd": drift_s, "sd_svd": see_s}
+    return {"sex": sex, "drift": drift, "sd": see, "g2004": shocks[2004][0], "g2009": shocks[2009][0],
+            "drift_svd": drift_s, "sd_svd": see_s}
 
 
 if __name__ == "__main__":
     results = [main(s) for s in SEXES]
-    print("\nSummary (adopted basis = Poisson LC)")
-    print(f"{'Sex':<12}{'drift':>10}{'SD':>10}{'drift_svd':>12}{'SD_svd':>10}")
+    print("\nSummary (adopted basis = Poisson LC, random walk with drift + shock dummies)")
+    print(f"{'Sex':<12}{'drift':>10}{'SD':>10}{'g_2004':>10}{'g_2009':>10}{'drift_svd':>12}{'SD_svd':>10}")
     for r in results:
-        print(f"{r['sex']:<12}{r['drift']:>10.4f}{r['sd']:>10.4f}"
+        print(f"{r['sex']:<12}{r['drift']:>10.4f}{r['sd']:>10.4f}{r['g2004']:>10.3f}{r['g2009']:>10.3f}"
               f"{r['drift_svd']:>12.4f}{r['sd_svd']:>10.4f}")
