@@ -27,6 +27,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import statsmodels.api as sm
+from scipy import stats
 
 # Re-use the SVD basis functions so the cross-check is exactly the adopted SVD basis.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # -> src/
@@ -234,20 +235,54 @@ def plot_compare_bx(b_p, b_s, sex):
     return path
 
 
-def plot_compare_kt(years_all, k_p, years_svd, k_s, drift, see, sex):
+# ----------------------------------------------------------------- F2: peacetime drift and sigma
+PEACE_START = 2010   # F2: war ended May 2009; drift/sigma estimated on k(2010..2018)
+
+
+def fit_rwd_peacetime(k, years, start=PEACE_START):
+    """F2 (adopted): random walk with drift estimated on the peacetime years only,
+    i.e. the yearly changes dk(start+1) .. dk(2018). No dummies are needed because
+    no shock year falls in this period. Returns drift, sigma, SE(drift) and a 95%
+    chi-square confidence interval for sigma -- the interval shows how imprecise
+    a sigma from so few changes is."""
+    years = list(years)
+    seg = np.asarray(k)[years.index(start):]
+    dk = np.diff(seg)
+    n = len(dk)
+    drift = dk.mean()
+    sigma = dk.std(ddof=1)
+    se_drift = sigma / np.sqrt(n)
+    lo = sigma * np.sqrt((n - 1) / stats.chi2.ppf(0.975, n - 1))
+    hi = sigma * np.sqrt((n - 1) / stats.chi2.ppf(0.025, n - 1))
+    return dict(drift=drift, sd=sigma, se_drift=se_drift, sd_ci=(lo, hi), n=n)
+
+
+def oos_z(k_all, years_all, drift, sd):
+    """z-scores of 2019-2023 against the random-walk forecast from 2018."""
+    i18 = years_all.index(2018)
+    return {y: (k_all[years_all.index(y)] - (k_all[i18] + drift * (y - 2018))) / (sd * np.sqrt(y - 2018))
+            for y in OOS_YEARS}
+
+
+def plot_compare_kt(years_all, k_p, years_svd, k_s, drift, see, drift_full, see_full, sex):
     plt.figure(figsize=(9, 4))
     plt.plot(years_all, k_p, marker="o", label="Poisson LC")
     plt.plot(years_svd, k_s, marker="s", ls="--", label="SVD + least squares")
-    # 95% random-walk prediction band from 2018, Poisson basis
     i18 = years_all.index(2018)
     h = np.arange(0, len(years_all) - i18)
+    # adopted: peacetime drift/sigma (shaded); sensitivity: full window with dummies (dashed)
     centre = k_p[i18] + drift * h
     plt.fill_between(years_all[i18:], centre - 1.96 * see * np.sqrt(h),
-                     centre + 1.96 * see * np.sqrt(h), alpha=0.2, label="95% RWD band from 2018")
+                     centre + 1.96 * see * np.sqrt(h), alpha=0.25,
+                     label=f"95% band, peacetime {PEACE_START}-2018 (adopted)")
+    centre_f = k_p[i18] + drift_full * h
+    for sign in (-1, 1):
+        plt.plot(years_all[i18:], centre_f + sign * 1.96 * see_full * np.sqrt(h), color="grey", ls="--", lw=1,
+                 label="95% band, full window (sensitivity)" if sign == 1 else None)
     for y in SHOCK_YEARS:
         plt.axvline(y, color="grey", ls=":", lw=1)
     plt.axvline(2018.5, color="black", lw=0.8)
-    plt.ylabel("k(t)"); plt.legend(); plt.title(f"k(t): Poisson vs SVD -- {sex}")
+    plt.ylabel("k(t)"); plt.legend(fontsize=8); plt.title(f"k(t): Poisson vs SVD -- {sex}")
     plt.tight_layout()
     path = FIG_DIR / f"plc_kt_compare_{sex.replace(' ', '_').lower()}.png"
     plt.savefig(path, dpi=130); plt.close()
@@ -366,9 +401,20 @@ def main(sex):
     drift, see, shocks, df_resid = fit_rwd_with_dummies(k18, YEARS)   # adopted (dummy model)
     drift_i, see_i = drift_and_sd(k18, YEARS)                         # interpolation cross-check
     assert abs(drift - drift_i) < 1e-9, "dummy and interpolation drifts should be identical"
-    i18 = years_all.index(2018)
-    z = {y: (k_all[years_all.index(y)] - (k_all[i18] + drift * (y - 2018))) / (see * np.sqrt(y - 2018))
-         for y in OOS_YEARS}
+    drift_full, see_full = drift, see       # full window with dummies = SENSITIVITY from here on
+
+    # F2 (adopted): drift and sigma from the peacetime years 2010-2018
+    peace = fit_rwd_peacetime(k18, YEARS)
+    drift_p, see_p = peace["drift"], peace["sd"]
+    z_p = oos_z(k_all, years_all, drift_p, see_p)
+    z_f = oos_z(k_all, years_all, drift_full, see_full)
+    TAB_DIR.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame([
+        {"basis": f"adopted: peacetime {PEACE_START}-2018", "n_changes": peace["n"], "drift": drift_p,
+         "se_drift": peace["se_drift"], "sd": see_p, "sd_ci_low": peace["sd_ci"][0], "sd_ci_high": peace["sd_ci"][1]},
+        {"basis": "sensitivity: full 2001-2018 with 2004/2009 dummies", "n_changes": len(YEARS) - 1,
+         "drift": drift_full, "se_drift": np.nan, "sd": see_full, "sd_ci_low": np.nan, "sd_ci_high": np.nan},
+    ]).to_csv(TAB_DIR / f"plc_rwd_params_{sex.replace(' ', '_').lower()}.csv", index=False)
 
     # Fitted vs actual total deaths by year (the quantity Lee & Carter's second stage matches)
     Dhat_all = E_all * np.exp(a[:, None] + np.outer(b, k_all))
@@ -407,7 +453,7 @@ def main(sex):
                   "deaths_actual": D_all.sum(axis=0), "deaths_fitted": Dhat_all.sum(axis=0)}
                  ).to_csv(TAB_DIR / f"plc_kt_{tag}.csv", index=False)
     p1 = plot_compare_bx(b, b_s, sex)
-    p2 = plot_compare_kt(years_all, k_all, YEARS, k_s, drift, see, sex)
+    p2 = plot_compare_kt(years_all, k_all, YEARS, k_s, drift_p, see_p, drift_full, see_full, sex)
     p3 = plot_deviance_residuals(resid, fit_years, sex)
 
     # ---- report
@@ -433,7 +479,7 @@ def main(sex):
         print("  No other year's change exceeds the threshold.")
     print(f"Random walk with drift + shock dummies ({df_resid} residual df):")
     print(f"{'':<34}{'drift':>10}{'SD':>10}{'g_2004 (SE)':>18}{'g_2009 (SE)':>18}")
-    print(f"{'Poisson LC, dummies (adopted)':<34}{drift:>10.4f}{see:>10.4f}"
+    print(f"{'Poisson LC, dummies (sensitivity)':<34}{drift:>10.4f}{see:>10.4f}"
           + "".join(f"{g:>10.3f} ({se:.3f})" for g, se in shocks.values()))
     print(f"{'Poisson LC, interpolation (check)':<34}{drift_i:>10.4f}{see_i:>10.4f}")
     print(f"{'SVD + least squares, dummies':<34}{drift_s:>10.4f}{see_s:>10.4f}"
@@ -453,21 +499,30 @@ def main(sex):
     print(f"  Sensitivity, basis also excluding {DIAG_YEAR} (15 years): b_x corr {s08['corr_b']:.4f} "
           f"(max |diff| {s08['maxdiff_b']:.4f}); drift {s08['drift'][0]:.3f} -> {s08['drift'][1]:.3f}; "
           f"SD {s08['sd'][0]:.3f} -> {s08['sd'][1]:.3f}")
+    print(f"F2 adopted random walk, peacetime {PEACE_START}-2018 ({peace['n']} changes): "
+          f"drift {drift_p:.4f} (SE {peace['se_drift']:.4f}), SD {see_p:.4f} "
+          f"(95% CI {peace['sd_ci'][0]:.3f} to {peace['sd_ci'][1]:.3f})")
+    print(f"   sensitivity, full window with dummies: drift {drift_full:.4f}, SD {see_full:.4f}")
     print("Out-of-sample k vs RWD from 2018 (z-score; |z|>1.96 = outside 95% band):")
+    print(f"  {'':6}{'k':>9}{'z adopted':>12}{'z full window':>15}")
     for y in OOS_YEARS:
-        print(f"  {y}: k = {k_all[years_all.index(y)]:8.3f}   z = {z[y]:6.2f}")
+        print(f"  {y}: {k_all[years_all.index(y)]:8.3f}{z_p[y]:12.2f}{z_f[y]:15.2f}")
     print("Fitted / actual total deaths: "
           + ", ".join(f"{y}: {r:.3f}" for y, r in zip(years_all, tot_ratio)
                       if y in SHOCK_YEARS or y in OOS_YEARS))
     print(f"Saved: {p1}, {p2}, {p3}, {p4}")
-    return {"sex": sex, "drift": drift, "sd": see, "g2004": shocks[2004][0], "g2009": shocks[2009][0],
-            "drift_svd": drift_s, "sd_svd": see_s}
+    return {"sex": sex, "drift": drift_p, "se_drift": peace["se_drift"], "sd": see_p, "sd_ci": peace["sd_ci"],
+            "drift_full": drift_full, "sd_full": see_full,
+            "g2004": shocks[2004][0], "g2009": shocks[2009][0]}
 
 
 if __name__ == "__main__":
     results = [main(s) for s in SEXES]
-    print("\nSummary (adopted basis = Poisson LC, random walk with drift + shock dummies)")
-    print(f"{'Sex':<12}{'drift':>10}{'SD':>10}{'g_2004':>10}{'g_2009':>10}{'drift_svd':>12}{'SD_svd':>10}")
+    print(f"\nSummary -- adopted: Poisson LC, random walk on peacetime {PEACE_START}-2018; "
+          "sensitivity: full window with 2004/2009 dummies")
+    print(f"{'Sex':<12}{'drift':>9}{'SE':>8}{'SD':>8}{'SD 95% CI':>16}{'drift_full':>12}{'SD_full':>9}"
+          f"{'g_2004':>9}{'g_2009':>9}")
     for r in results:
-        print(f"{r['sex']:<12}{r['drift']:>10.4f}{r['sd']:>10.4f}{r['g2004']:>10.3f}{r['g2009']:>10.3f}"
-              f"{r['drift_svd']:>12.4f}{r['sd_svd']:>10.4f}")
+        ci = f"{r['sd_ci'][0]:.3f}-{r['sd_ci'][1]:.3f}"
+        print(f"{r['sex']:<12}{r['drift']:>9.4f}{r['se_drift']:>8.4f}{r['sd']:>8.4f}{ci:>16}"
+              f"{r['drift_full']:>12.4f}{r['sd_full']:>9.4f}{r['g2004']:>9.3f}{r['g2009']:>9.3f}")
