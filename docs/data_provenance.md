@@ -430,3 +430,21 @@ from it). Values are Both / Male / Female unless stated.
 - Decision:   reported as "cross-checked", not "verified"; the gate is not used as a pass/fail
               on the basis. The young-adult gap is stated as a limitation (affects young entry
               ages).
+
+### 12.8 Goodness of fit by age — adopted Poisson basis (D2, D4, D5)
+
+- Measure:    per-age R² = 1 − Var(resid)/Var(ln m) over the 16 fitted years, ln m = ln(D/E);
+              same measure as §5, so directly comparable. Flag line 0.80.
+- Result:     no age below 0.80 for any sex.
+              Both:   weakest 1–4 (0.890); working ages 15–64 mean 0.976; 65+ mean 0.941.
+              Male:   weakest 1–4 (0.830); 0–14 at 0.83–0.89; working ages 0.978; 65+ mean 0.886
+                      (lowest 0.866 at 90–94).
+              Female: weakest 95–99 (0.945); working ages 0.986; 65+ mean 0.984.
+- Read:       fit is strongest at the working ages that dominate pricing. Male old ages are the
+              weakest region that matters for pricing — stated as a limitation.
+- Fitted vs actual (D4): `results/diagnostics/plc_fit_vs_actual_<sex>.png`, ages 0, 25–29,
+              45–49, 65–69, 85–89, 2001–2023. 2010–2018 tracks closely at every age; 2021 sits well
+              above the fitted line at ages 45+; at age 0 the post-2018 decline is faster than
+              fitted and the fitted line rises in 2021 only because the single k_t moves all ages
+              together — illustrating why COVID is applied as an age-specific shock (§12.1).
+- Tables:     `results/tables/plc_r2_age_<sex>.csv`.

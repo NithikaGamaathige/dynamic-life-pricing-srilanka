@@ -156,6 +156,45 @@ def deviance(D, Dhat):
     return dev_cell.sum(), resid
 
 
+# ----------------------------------------------------------------- D2/D4: fit quality by age
+D4_AGES = ["0", "25-29", "45-49", "65-69", "85-89"]
+WORKING_AGES = ["15-19", "20-24", "25-29", "30-34", "35-39", "40-44", "45-49", "50-54", "55-59", "60-64"]
+R2_FLAG = 0.80
+
+
+def per_age_r2(D, E, a, b, k):
+    """D2 on the Poisson basis: for each age, R2 = 1 - Var(resid) / Var(ln m) over the
+    fitted years, with ln m = ln(D/E) and resid = ln m - (a_x + b_x k_t). Same measure
+    as the SVD basis, so the two are directly comparable."""
+    logm = np.log(D / E)
+    resid = logm - (a[:, None] + np.outer(b, k))
+    return 1 - resid.var(axis=1) / logm.var(axis=1)
+
+
+def plot_fit_vs_actual(D_all, E_all, a, b, k_all, years_all, fit_years, sex):
+    """D4: actual ln m (points) vs fitted a_x + b_x k_t (line), 2001-2023, for
+    representative ages. Hollow points = years NOT used to fit a_x, b_x
+    (2004, 2009 and the out-of-sample 2019-2023)."""
+    logm = np.log(D_all / E_all)
+    fitted = a[:, None] + np.outer(b, k_all)
+    in_fit = np.array([y in fit_years for y in years_all])
+    fig, axes = plt.subplots(1, len(D4_AGES), figsize=(16, 3.6))
+    for ax, lab in zip(axes, D4_AGES):
+        i = AGE_LABELS.index(lab)
+        ax.plot(years_all, fitted[i], color="tab:blue", lw=1.5, label="fitted")
+        ax.scatter(np.array(years_all)[in_fit], logm[i, in_fit], color="black", s=14, label="actual (fitted years)")
+        ax.scatter(np.array(years_all)[~in_fit], logm[i, ~in_fit], facecolors="none", edgecolors="tab:red",
+                   s=22, label="actual (not used in fit)")
+        ax.axvline(2018.5, color="grey", lw=0.8)
+        ax.set_title(f"age {lab}"); ax.tick_params(labelsize=7)
+    axes[0].set_ylabel("ln m(x,t)")
+    axes[0].legend(fontsize=7, loc="lower left")
+    fig.suptitle(f"Actual vs fitted log death rates, Poisson Lee-Carter -- {sex}")
+    fig.tight_layout()
+    path = FIG_DIR / f"plc_fit_vs_actual_{sex.replace(' ', '_').lower()}.png"
+    fig.savefig(path, dpi=130); plt.close(fig)
+    return path
+
 # ----------------------------------------------------------------- P5: random walk with drift
 def drift_and_sd(k, years):
     """Same conventions as the SVD basis: endpoint drift over all 18 years;
@@ -445,6 +484,15 @@ def main(sex):
     dev_null, _ = deviance(D, E * np.exp(a0)[:, None])
     dev_explained = 1 - dev_lc / dev_null
 
+    # D2/D4: per-age fit quality on the Poisson basis, and fitted-vs-actual plots
+    r2_age = per_age_r2(D, E, a, b, k_fit)
+    working = np.array([lab in WORKING_AGES for lab in AGE_LABELS])
+    old_ages = np.array([start >= 65 for start in AGE_STARTS])
+    TAB_DIR.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame({"age": AGE_LABELS, "r2": r2_age}).to_csv(
+        TAB_DIR / f"plc_r2_age_{sex.replace(' ', '_').lower()}.csv", index=False)
+    p5 = plot_fit_vs_actual(D_all, E_all, a, b, k_all, years_all, fit_years, sex)
+
     # P5: drift and SD on the 18-year window, plus out-of-sample z-scores
     k18 = k_all[:len(YEARS)]
         # C2: dummies are only justified if the shocks are visible in k
@@ -523,6 +571,14 @@ def main(sex):
     print(f"Converged in {n_iter} iterations; log-lik {ll:,.1f}")
     print(f"Score checks: max |a_x score| {score_a:.1e}, max |k_t score| {score_k:.1e}  (PASS)")
     print(f"Deviance explained vs age-only model: {dev_explained:.4%}")
+    print(f"Per-age R2 (16 fitted years; flag < {R2_FLAG:.2f}):")
+    cells = [f"{lab}: {r:.3f}" + (" <-- LOW" if r < R2_FLAG else "") for lab, r in zip(AGE_LABELS, r2_age)]
+    for i in range(0, len(cells), 7):
+        print("    " + ",  ".join(cells[i:i + 7]))
+    low = [lab for lab, r in zip(AGE_LABELS, r2_age) if r < R2_FLAG]
+    print(f"  ages below {R2_FLAG:.2f}: {low if low else 'none'};  "
+          f"weakest {AGE_LABELS[int(np.argmin(r2_age))]} ({r2_age.min():.3f});  "
+          f"mean working ages 15-64 {r2_age[working].mean():.3f};  mean 65+ {r2_age[old_ages].mean():.3f}")
     print(f"b_x corr Poisson vs SVD: {corr_b:.4f};  max |diff| {np.abs(b - b_s).max():.4f} "
           f"at age {AGE_LABELS[int(np.argmax(np.abs(b - b_s)))]}")
     print(f"k_t corr Poisson vs SVD (2001-2018): {corr_k:.4f}")
@@ -586,7 +642,7 @@ def main(sex):
     print("Fitted / actual total deaths: "
           + ", ".join(f"{y}: {r:.3f}" for y, r in zip(years_all, tot_ratio)
                       if y in SHOCK_YEARS or y in OOS_YEARS))
-    print(f"Saved: {p1}, {p2}, {p3}, {p4}")
+    print(f"Saved: {p1}, {p2}, {p3}, {p4}, {p5}")
     return {"sex": sex, "drift": drift_p, "se_drift": peace["se_drift"], "sd": see_p, "sd_ci": peace["sd_ci"],
             "drift_full": drift_full, "sd_full": see_full,
             "g2004": shocks[2004][0], "g2009": shocks[2009][0]}
