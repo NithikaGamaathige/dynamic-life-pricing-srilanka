@@ -19,6 +19,7 @@ Run from the repository root:
 """
 
 import sys
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -28,6 +29,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import statsmodels.api as sm
 from scipy import stats
+from statsmodels.stats.diagnostic import acorr_ljungbox
 
 # Re-use the SVD basis functions so the cross-check is exactly the adopted SVD basis.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # -> src/
@@ -288,6 +290,59 @@ def plot_compare_kt(years_all, k_p, years_svd, k_s, drift, see, drift_full, see_
     plt.savefig(path, dpi=130); plt.close()
     return path
 
+# ----------------------------------------------------------------- F3: time-series model comparison
+def _ar1_trend_profile(phi, k, t, pulses):
+    """Trend-stationary AR(1) with shock pulses, Gaussian likelihood of k(2..T)
+    conditional on k(1):  u = k - a - d*t - pulses@beta,  u_t = phi*u_(t-1) + e_t.
+    For a FIXED phi the model is linear in (a, d, beta), so OLS gives the exact
+    conditional MLE; returns (negative log-likelihood, fitted coefficients)."""
+    y = k[1:] - phi * k[:-1]
+    X = np.column_stack([np.full(len(y), 1 - phi), t[1:] - phi * t[:-1],
+                         pulses[1:] - phi * pulses[:-1]])
+    coef, *_ = np.linalg.lstsq(X, y, rcond=None)
+    e = y - X @ coef
+    n = len(e)
+    return 0.5 * n * (np.log(2 * np.pi * (e @ e) / n) + 1), coef
+
+
+def compare_ts_models(k, years):
+    """F3 (Box-Jenkins step of Lee & Carter): fit candidate models for k(t) on the
+    FULL window 2001-2018, all with the same 2004/2009 pulses, all scored on the
+    same 17 conditional observations so AIC / AICc / BIC are comparable.
+      RW+drift      = ARIMA(0,1,0) with drift (the Lee-Carter choice)
+      ARIMA(1,1,0), ARIMA(0,1,1) = random walk plus short-term memory
+      AR(1)+trend   = trend-stationary: k reverts to a straight line (RW is phi = 1)
+    Also returns Ljung-Box p-values on the RW residuals (no autocorrelation left?)."""
+    years = np.asarray(years)
+    pulses = np.column_stack([(years == s).astype(float) for s in SHOCK_YEARS])
+    n = len(k) - 1
+    rows = []
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        for name, order in [("RW+drift", (0, 1, 0)), ("ARIMA(1,1,0)", (1, 1, 0)), ("ARIMA(0,1,1)", (0, 1, 1))]:
+            m = sm.tsa.SARIMAX(k, exog=pulses, order=order, trend="c", simple_differencing=True).fit(disp=False)
+            coef = {nm: (v, pv) for nm, v, pv in zip(m.model.param_names, m.params, m.pvalues)
+                    if nm.startswith(("ar.", "ma."))}
+            rows.append(dict(model=name, llf=m.llf, n_par=len(m.params), coef=coef))
+            if name == "RW+drift":
+                lb = acorr_ljungbox(m.resid, lags=[3, 5], return_df=True)["lb_pvalue"].tolist()
+
+    t = (years - years[0]).astype(float)
+    grid = np.linspace(-0.95, 1.0, 1951)                       # profile likelihood over phi
+    nll = np.array([_ar1_trend_profile(ph, k, t, pulses)[0] for ph in grid])
+    phi_hat = grid[int(np.argmin(nll))]
+    rows.append(dict(model="AR(1)+trend", llf=-nll.min(), n_par=3 + len(SHOCK_YEARS) + 1,
+                     coef={"phi": (phi_hat, np.nan)}))
+
+    for r in rows:
+        kp = r["n_par"]
+        r["aic"] = -2 * r["llf"] + 2 * kp
+        r["aicc"] = r["aic"] + 2 * kp * (kp + 1) / (n - kp - 1)
+        r["bic"] = -2 * r["llf"] + kp * np.log(n)
+    llf_rw = rows[0]["llf"]
+    lr_ar = 2 * (rows[-1]["llf"] - llf_rw)
+    return rows, lb, lr_ar
+
 # ----------------------------------------------------------------- C7: the 2008 question
 DIAG_YEAR = 2008   # war-period year with a strong residual band (C7)
 
@@ -419,6 +474,13 @@ def main(sex):
     # Fitted vs actual total deaths by year (the quantity Lee & Carter's second stage matches)
     Dhat_all = E_all * np.exp(a[:, None] + np.outer(b, k_all))
     tot_ratio = Dhat_all.sum(axis=0) / D_all.sum(axis=0)
+
+    # F3: which time-series model for k? (full window; parameters then come from F2)
+    ts_rows, ts_lb, ts_lr = compare_ts_models(k18, YEARS)
+    pd.DataFrame([{k_: v for k_, v in r.items() if k_ != "coef"} |
+                  {"extra_coef": "; ".join(f"{nm}={v:.3f}" for nm, (v, _) in r["coef"].items())}
+                  for r in ts_rows]).to_csv(TAB_DIR / f"plc_ts_compare_{sex.replace(' ', '_').lower()}.csv",
+                                            index=False)
     
     # C7: the 2008 question
     d08 = diagnose_2008(D, E, a, b, k_fit, fit_years, vis)
@@ -503,6 +565,20 @@ def main(sex):
           f"drift {drift_p:.4f} (SE {peace['se_drift']:.4f}), SD {see_p:.4f} "
           f"(95% CI {peace['sd_ci'][0]:.3f} to {peace['sd_ci'][1]:.3f})")
     print(f"   sensitivity, full window with dummies: drift {drift_full:.4f}, SD {see_full:.4f}")
+    print("F3 model comparison for k(t), full window 2001-2018 with 2004/2009 pulses (17 obs; lower = better):")
+    print(f"  {'model':<14}{'log-lik':>9}{'params':>8}{'AIC':>8}{'AICc':>8}{'BIC':>8}{'dAICc vs RW':>13}"
+          "   extra coefficient (p-value)")
+    for r in ts_rows:
+        extra = ", ".join(f"{nm} = {v:.3f}" + (f" (p {pv:.2f})" if not np.isnan(pv) else "")
+                          + ("  [at boundary |1|: unreliable]" if nm.startswith(("ar.", "ma.")) and abs(v) > 0.99 else "")
+                          for nm, (v, pv) in r["coef"].items())
+        print(f"  {r['model']:<14}{r['llf']:>9.2f}{r['n_par']:>8}{r['aic']:>8.2f}{r['aicc']:>8.2f}{r['bic']:>8.2f}"
+              f"{r['aicc'] - ts_rows[0]['aicc']:>13.2f}   {extra}")
+    print(f"  Best by AICc: {min(ts_rows, key=lambda r: r['aicc'])['model']}; "
+          f"by BIC: {min(ts_rows, key=lambda r: r['bic'])['model']}.  "
+          f"LR AR(1)+trend vs RW = {ts_lr:.2f} (unit-root test: non-standard distribution, "
+          f"5% critical value well above chi-square's 5.99)")
+    print(f"  Ljung-Box p-values on RW residuals (lags 3, 5): {ts_lb[0]:.2f}, {ts_lb[1]:.2f}  (> 0.05 = no autocorrelation left)")
     print("Out-of-sample k vs RWD from 2018 (z-score; |z|>1.96 = outside 95% band):")
     print(f"  {'':6}{'k':>9}{'z adopted':>12}{'z full window':>15}")
     for y in OOS_YEARS:
