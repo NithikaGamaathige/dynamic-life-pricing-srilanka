@@ -87,6 +87,7 @@ used for. Updated as each source is acquired.
 ---
 
 ## 4. Lee-Carter mortality basis — fitting decisions (Step 6, nuisance-shock diagnostics)
+> **Superseded by §12 (19 Oct 2026):** the adopted basis is now Poisson Lee–Carter with 2004/2009 dummies and peacetime drift/σ. The SVD figures below are kept as the cross-check basis.
 
 - Basis:      `src/fit_lee_carter.py`, "Both sexes" smoke-test, window 2001–2018
               (per `docs/lee_carter_fitting_protocol.md`).
@@ -114,6 +115,7 @@ used for. Updated as each source is acquired.
 ---
 
 ## 5. Lee-Carter mortality basis — goodness of fit (Step 7, adopted 16-year clean basis)
+> **Superseded by §12.1 (19 Oct 2026):** goodness of fit for the adopted Poisson basis is in §12.1; the figures below are for the SVD cross-check basis, Both sexes.
 
 - Overall fit: variance explained by the 1st SVD component = 0.9567 (vs. 0.9184
               on the discarded 18-year fit — expected to differ, not a
@@ -136,6 +138,7 @@ used for. Updated as each source is acquired.
               concentrates) sit around R²~0.92–0.94 — acceptable, not flagged.
 
 ### 5a. 2008 residual band — diagnostic revisit (basis NOT changed)
+> **Resolved by §12.4 (19 Oct 2026):** 2008 kept in the basis with no dummy; the "~9–10 SD" wording below is replaced by the per-sex values in §12.2.
 
 - Question:   is 2008 an outlier in k_t itself, or only in the age-residual shape?
 - k_t level:   dk into 2008 z≈1.56 SD; residual vs. drift-implied k_2008 z≈2.15 SD
@@ -300,3 +303,130 @@ used for. Updated as each source is acquired.
        in 2022 (159,013), whereas DCS registered deaths rise from 163,990 (2021) to 179,792
        (2022). This is consistent with, but does not prove, some 2021 deaths being registered
        in 2022 (see §6 caveat on registration timing).
+
+
+---
+
+## 12. Adopted mortality basis — decision record (19 October 2026)
+
+Supersedes the method and figures in §4, §5 and §5a where they conflict. Approved by
+Prof. Sanjeewa Perera on 19 Oct 2026, conditional on each decision being documented with
+its evidence (below). All six decisions were fixed **before any premium, reserve or RL
+result existed**. Script: `src/mortality/fit_poisson_lee_carter.py` (all figures reproduce
+from it). Values are Both / Male / Female unless stated.
+
+### 12.1 Estimator — Poisson Lee–Carter (main basis); SVD + least squares (cross-check)
+
+- Method:     D(x,t) ~ Poisson(E(x,t)·exp(a_x + b_x·k_t)), maximum likelihood by Goodman's
+              algorithm (Brouhns, Denuit & Vermunt 2002), started from the SVD; Σb_x = 1,
+              Σk_t = 0. a_x, b_x on the 16 years 2001–2018 excl. 2004, 2009. k_t for every
+              year 2001–2023 by solving each year's Poisson score equation with a_x, b_x fixed.
+- Data:       WPP 2024 deaths and population (§11), grouped to 21 ages 0, 1–4, … 95–99.
+- Why:        weights each age by its number of deaths (least squares on ln m gives a
+              low-death age the same weight as a high-death one); standard modern estimator;
+              uses deaths directly, in the spirit of Lee & Carter's second stage.
+- Evidence:   converged (9–16 iterations); score equations zero to ~1e-12. Deviance explained
+              vs age-only model 95.1% / 94.8% / 99.0%. Agreement with SVD: corr(b_x) 0.9996 /
+              0.9995 / 0.9983 (max |diff| ≤ 0.0044); corr(k_t) 0.994 / 0.994 / 0.989. The SVD
+              side reproduces the earlier §4 figures exactly.
+- Caveats:    WPP deaths are model estimates, so the Poisson likelihood is used as an
+              estimation criterion only — no Poisson standard errors, chi-square tests, or
+              deviance residuals read as Poisson noise. Exposures are WPP mid-year population,
+              a projection after 2012 (§11 caveat 2). Old-age rates from qx run 3–8% above
+              deaths/population at 80+ (§11 caveat 1); the Poisson basis avoids this.
+- Finding:    with k_t free each year, fitted 2021 deaths are still 2.1% / 2.3% / 1.9% below
+              actual — COVID's age pattern does not match b_x.
+
+### 12.2 Shock-visibility rule (C2) — "dummy only if visible", now coded
+
+- Rule:       z(t) = (Δk_t − mean_normal) / SD_normal, where "normal" excludes the changes
+              into and out of each candidate year (2004, 2005, 2009, 2010). A year is a
+              visible shock only if Δk into it is > +2 and Δk out of it is < −2. MAD-based SD
+              reported as a second robust check.
+- Why robust: the ordinary SD of Δk (3.69 / 3.24 / 4.52) is inflated by the spikes
+              themselves (masking); with it, 2009 would not be flagged for Both sexes.
+- Result:     2004 z into/out 10.5/−11.3, 4.7/−5.4, 37.2/−37.5; 2009 5.4/−11.6, 2.6/−8.6,
+              19.2/−20.6 → both VISIBLE for every sex (MAD check agrees). Replaces the
+              "~9–10 SD" wording in §5a.
+- Other years beyond 2 SD: 2008 (z 2.4 Both, 2.5 Male) — see 12.4; Female 2003 (z 2.3,
+              single change, no spike pattern — expected about once in 13 by chance).
+
+### 12.3 2004 and 2009 — intervention dummies in the k_t model (Lee & Carter's 1918 method)
+
+- Method:     Δk_t = d + γ_2004·P_2004(t) + γ_2009·P_2009(t) + e_t, with P = +1 in the shock
+              year, −1 the year after (a one-year spike in the level of k), OLS, 14 residual df.
+              Neighbour interpolation kept as a cross-check.
+- Why:        Lee & Carter's treatment of 1918; standard intervention analysis (Box & Tiao
+              1975); estimates each shock's size with a standard error; charges the 2 df the
+              shock estimates use (interpolation understates σ by √(16/14) ≈ 7%).
+- Coding check: γ_s = k_s − (k_(s−1) + k_(s+1))/2 exactly, and drift = mean Δk (asserted);
+              an independent statsmodels SARIMAX fit gives identical drift and γ.
+- Shock sizes γ (SE): 2004 7.96 (0.74) / 5.50 (1.08) / 11.27 (0.21);
+              2009 6.18 (0.74) / 6.13 (1.08) / 6.01 (0.21). All t-ratios ≥ 5.
+- Full-window values (now the SENSITIVITY basis, see 12.5): drift −0.635 / −0.664 / −0.513;
+              σ 1.045 / 1.524 / 0.290 (interpolation: 0.977 / 1.425 / 0.271).
+- Note:       the dummy fits 2004 as a clean spike (leftover in residuals ≈ +0.01), but 2009
+              for Both/Male is a spike plus a permanent step down at the end of the war
+              (leftover ≈ −2.0 / −2.8 in each of 2009, 2010) — the reason for 12.5.
+
+### 12.4 2008 — age-shape anomaly; kept in the basis, no dummy, all sexes
+
+- Evidence:   2008 deviance misfit 33.7× / 27.6× / 3.9× the median fitted year (next worst
+              5.8× / 8.5× / 2.0×). Actual vs fitted 2008 deaths: ages 20–34 +18 to +26% (Both),
+              +14 to +17% (Male); ages 0–14 −18 to −26%; 50+ −3 to −8%; Female within ±7%.
+              Consistent with war-related young-adult male mortality (cause not provable from
+              these data).
+- C2 rule:    2008 fails it for every sex (Both: up 2.4 then up again 5.4; Male 2.5 then 2.6;
+              Female −1.3) — no up-then-down spike, so no dummy.
+- Sensitivity (a_x, b_x also excluding 2008, 15 years): corr(b_x) 0.993 / 0.989 / 1.000;
+              drift −0.635→−0.640 / −0.664→−0.685 / −0.513→−0.512; σ 1.045→1.005 /
+              1.524→1.524 / 0.290→0.289. Keeping 2008 is harmless.
+- Why:        Lee & Carter left age-shape anomalies (young-male mortality, 1960s–80s) in the
+              error term; data are scarce. Supersedes the open call in §5a.
+- Table:      `results/tables/plc_2008_diagnostic_<sex>.csv`.
+
+### 12.5 Drift and σ — peacetime 2010–2018 (ADOPTED); full window with dummies (SENSITIVITY)
+
+- Adopted:    random walk with drift estimated on the 8 changes 2011–2018:
+              drift −0.6462 (SE 0.0909) / −0.6742 (0.1069) / −0.5519 (0.0795);
+              σ 0.257 (95% CI 0.170–0.523) / 0.302 (0.200–0.616) / 0.225 (0.149–0.458).
+- Why:        the civil war ended in May 2009; every priced policy runs from 2019 under the
+              post-war regime. War-era swings are not the ordinary noise of that regime;
+              war-type and other catastrophic shocks enter deliberately through the stress
+              scenarios — the same logic as 12.3.
+- Rejected:   level-shift dummy for the 2010 drop — σ falls (0.709 / 1.055 / 0.290) but the
+              drift collapses to −0.373 / −0.288 / −0.488 (−40% to −55%), because the shift
+              absorbs the war-end improvement and averages the rest over the flat war years.
+- Weakness:   σ from 8 changes is imprecise (CIs above). Even the upper CI is about half the
+              full-window σ for Both/Male. Full window reported throughout as sensitivity.
+- Consequence (not a reason): 2021 k vs 95% band from 2018, z adopted / full window:
+              5.52 / 1.34 (Both), 4.26 / 0.83 (Male), 6.69 / 4.96 (Female). 2019, 2020, 2022,
+              2023 inside both bands for every sex (max z 1.55). Whether the static basis
+              "covers" COVID therefore depends on the basis and is reported under both.
+- Table:      `results/tables/plc_rwd_params_<sex>.csv`.
+
+### 12.6 Time-series model (F3) — random walk with drift retained
+
+- Test:       on the full window with the 2004/2009 pulses, 17 conditional observations,
+              compared RW+drift, ARIMA(1,1,0), ARIMA(0,1,1), trend-stationary AR(1)+trend.
+- Result:     ΔAICc vs RW: Both +4.02 / +4.01 / +5.54; Male +4.04 / +4.04 / +5.49; RW best by
+              AICc and BIC. Female: ARIMA(0,1,1) −0.15 (negligible, MA coefficient at the
+              invertibility boundary 1.000 — unreliable), AR(1)+trend +2.42. Extra AR/MA
+              coefficients ≈ 0.07–0.17 (p ≥ 0.71). Ljung–Box on RW residuals p ≥ 0.70 (lags
+              3, 5). LR AR(1)+trend vs RW 3.52 / 3.58 / 6.65 — below the unit-root (Dickey–
+              Fuller type) 5% critical value (~13), so the random walk is not rejected.
+- Why RW:     best or tied-best for every sex; no residual autocorrelation; a trend-stationary
+              model would cap long-horizon uncertainty, understating risk on long policies;
+              mirrors Lee & Carter (AR fitted marginally better, RW chosen). The AR(1)'s
+              φ ≈ 0.64 mainly reflects the war hump (k above trend in the war years).
+- Scope:      model FORM chosen on the full window (8 points too few to compare models);
+              PARAMETERS from 12.5.
+- Table:      `results/tables/plc_ts_compare_<sex>.csv`.
+
+### 12.7 DCS cross-check threshold
+
+- Result:     working-age qx gap 6.7–12.0% (above the script's 5% gate); e0 within 0.02–1.09
+              years. WPP is 10–35% below DCS at ages 20–29.
+- Decision:   reported as "cross-checked", not "verified"; the gate is not used as a pass/fail
+              on the basis. The young-adult gap is stated as a limitation (affects young entry
+              ages).
