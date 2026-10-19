@@ -41,6 +41,15 @@ Status legend: ✅ note written · 📝 reading in progress · ⬜ not yet start
 
 ---
 
+## Method references added during Lee–Carter fitting (Oct 2026)
+
+| # | Paper | Role | Note | Status |
+|---|-------|------|------|--------|
+| 15 | Brouhns, N., Denuit, M. & Vermunt, J. K. (2002). "A Poisson log-bilinear regression approach to the construction of projected lifetables." *Insurance: Mathematics and Economics*, 31(3), 373–393. | Estimator of the adopted mortality basis (Poisson Lee–Carter) — provenance §12.1 | [brouhns-denuit-vermunt-2002.md](./brouhns-denuit-vermunt-2002.md) | 📝 |
+| 16 | Box, G. E. P. & Tiao, G. C. (1975). "Intervention analysis with applications to economic and environmental problems." *JASA*, 70(349), 70–79. | Intervention (dummy) method for the 2004/2009 shocks in k_t — provenance §12.3 | [box-tiao-1975.md](./box-tiao-1975.md) | 📝 |
+
+---
+
 ## Known gaps (tracked, not yet filled)
 
 - **Sri Lanka / emerging-market specific literature.** No scholarly (non-data-source) citation on Sri Lankan or developing-country mortality/insurance context. IRCSL/DCS/CBSL are data sources, not literature citations.

@@ -1,5 +1,9 @@
 """
-Lee-Carter static baseline -- mortality fitting.
+Lee-Carter static baseline -- mortality fitting (SVD + least squares).
+
+STATUS (19 Oct 2026): this is now the CROSS-CHECK basis. The adopted basis is
+Poisson Lee-Carter in src/mortality/fit_poisson_lee_carter.py (provenance
+§12, protocol §13). Figures printed here are for comparison only.
 
 Steps 2-6 of docs/lee_carter_fitting_protocol.md: load and shape the WPP qx
 data, convert qx -> central rate m(x), fit a_x / b_x / k_t by SVD, run the
@@ -495,7 +499,8 @@ def main(sex):
     i_shift = int(np.argmax(ax_shift))
 
     print("\n=== Step 6: nuisance-shock diagnostics (2004 tsunami, 2009 war-end) ===")
-    print("2004/2009 confirmed VISIBLE in k_t (large spikes) -- not smoothed away by WPP.")
+    print("Shock visibility is decided by the coded C2 rule in fit_poisson_lee_carter.py "
+          "(provenance 12.2); the spikes are shown here for reference only.")
     print(f"drift, mean(diff(k_t))              = {drift_meandiff:.6f}")
     print(f"drift, (k_2018 - k_2001)/17          = {drift_endpoint:.6f}")
     print(f"drift, 2004/2009 interpolated        = {drift_interp:.6f}")
@@ -503,10 +508,10 @@ def main(sex):
           "endpoints, so the interior spikes do not bias it.")
     print(f"innovation SD, raw (spikes in)       = {see_raw:.4f}")
     print(f"innovation SD, cleaned (interpolated) = {see_clean:.4f}")
-    print("  -> use the CLEANED SD for forecast bands in Step 8, not the raw one.")
+    print("  -> cross-check only: adopted drift/SD come from fit_poisson_lee_carter.py (provenance 12.5).")
     print(f"corr(b_x full-window, b_x shock-excluded) = {corr_bx_stability:.4f}")
-    print("  -> a material shift (protocol flags material as << ~0.99): adopt the "
-          "shock-excluded (16-year) a_x/b_x as the clean basis going forward.")
+    print("  -> " + ("material shift (< 0.99): the shock-excluded 16-year a_x/b_x is used"
+                     if corr_bx_stability < 0.99 else "no material shift (>= 0.99)"))
     print(f"b_x stability plot saved to {bx_stability_path}")
     print(f"a(x) shape check passed: minimum at {ax_min}, maximum at {ax_max}")
     print(f"largest a(x) shift, 18yr -> 16yr: {ax_shift[i_shift]:.4f} at age {Q.index[i_shift]} "
@@ -524,7 +529,7 @@ def main(sex):
     print("k_t for all 18 years against the adopted (fixed) b_x instead:")
     print(f"drift, (k_last - k_first)/(n-1), on projected k = {drift_consistent:.6f}  (expect < 0)")
     print(f"innovation SD, 2004/2009 interpolated, on projected k = {see_consistent:.4f}  (expect > 0, and < raw)")
-    print("  -> THIS drift/SD pair -- not the earlier uncleaned figures -- is what feeds Step 8.")
+    print("  -> SVD cross-check values; not used downstream (see provenance 12.5).")
     print(f"projected k_t plot (all 18 years, spikes visible) saved to {kt_proj_path}")
 
     explained_clean, resid, r2_age = goodness_of_fit(logM_clean, a_x_clean, b_x_clean, k_t_clean, S_clean)
@@ -553,12 +558,6 @@ def main(sex):
     print(f"weakest age overall           = {age_labels[int(np.argmin(r2_age))]} "
           f"(R2={r2_age.min():.4f})")
     print(f"residual heatmap saved to {heatmap_path}")
-    print("\nHonest read: the fit is strongest in the working ages that matter for "
-          "pricing (15-64, mean R2 ~0.98) and weakest at the very young ages (0, 1-4, "
-          "R2 ~0.88-0.90) -- exactly the low-rate ages that matter least for e0 and "
-          "for premium pricing. The oldest ages (85+) sit in the low-0.92 range, which "
-          "matters more (mortality risk concentrates there) but is still comfortably "
-          "above the 0.80 flag line.")
 
     kt_2008_path = plot_kt_projected_highlight_2008(k_proj, YEARS, sex)
     diag = diagnose_2008(k_proj, YEARS, drift_consistent, see_consistent, resid, years_clean)
@@ -572,32 +571,28 @@ def main(sex):
           f"(z = {diag['z_dk']:.2f} SD vs. adopted SD={see_consistent:.4f})")
     print(f"  residual vs. drift-implied k_2008     = {diag['resid_from_drift_trend']:.4f}  "
           f"(z = {diag['z_resid']:.2f} SD)")
-    print("    -> both z-scores are modest (~1.6-2.1 SD) -- elevated, but nowhere near "
-          "the ~9-10 SD jumps that flagged 2004/2009. k_t itself is only borderline.")
+    print(f"    -> k-level z-scores {diag['z_dk']:.2f} and {diag['z_resid']:.2f} SD; "
+          "the C2 rule in fit_poisson_lee_carter.py decides formally (provenance 12.2, 12.4).")
     print(f"  age-residual SSR in 2008              = {diag['ssr_2008']:.4f}")
     print(f"  median SSR, other 15 clean years      = {diag['ssr_median_others']:.4f}")
     print(f"  ratio                                 = {diag['ssr_ratio']:.1f}x")
-    print("    -> the age-SHAPE of the 2008 residual is ~28x a typical year's SSR. "
-          "Conclusion: 2008 is overwhelmingly an age-residual-shape anomaly, not a "
-          "k_t-level anomaly.")
+    print(f"    -> 2008 age-residual SSR is {diag['ssr_ratio']:.1f}x a typical year's "
+          "(large ratio + small k z-scores = age-shape anomaly).")
 
     print("\n(b) Refit excluding 2004, 2008, AND 2009 (15 years) -- diagnostic only:")
     print(f"  corr(b_x adopted [16yr], b_x 15yr-refit) = {corr_bx_15_vs_16:.4f}  "
           f"(vs. {corr_bx_stability:.4f} for the original 18yr-vs-16yr shift)")
-    print("    -> b_x barely moves further: consistent with (a) -- the 2008 anomaly "
-          "lives mostly off the first principal component, so excluding it doesn't "
-          "reshape b_x the way excluding 2004/2009 did.")
+    print(f"    -> b_x {'barely moves' if corr_bx_15_vs_16 > 0.98 else 'moves materially'} "
+          "when 2008 is also excluded.")
     print(f"  drift, 15yr basis   = {drift_15:.4f}   (adopted 16yr: {drift_consistent:.4f})")
     print(f"  cleaned SD, 15yr basis = {see_15:.4f}   (adopted 16yr: {see_consistent:.4f})")
-    print("    -> drift barely moves; the cleaned SD roughly HALVES. Widening the "
-          "exclusion to 2008-2009 would substantially tighten Step 8's forecast bands, "
-          "at the cost of one more year of window and losing 2008 as usable data.")
+    print(f"    -> drift change {drift_15 - drift_consistent:+.4f}; SD ratio 15yr/16yr "
+          f"{see_15 / see_consistent:.2f}. Decision on 2008: provenance 12.4.")
 
-    print(f"\nDiagnostic only -- adopted basis (a_x_clean, b_x_clean, drift={drift_consistent:.4f}, "
-          f"SD={see_consistent:.4f} from the 16-year 2004/2009-excluded fit) is UNCHANGED.")
+    print("\nDiagnostic only -- the SVD cross-check basis above is unchanged by this section.")
 
-    print("\nAll Step 2-7 checks passed. Stopping here per protocol -- forecasting "
-          "(Step 8) and qx reconstruction (Step 9) not yet done.")
+    print("\nAll Step 2-7 checks passed (SVD cross-check basis). Adopted basis, drift/SD "
+          "and model choice: fit_poisson_lee_carter.py.")
 
     return {"sex": sex, "drift": drift_consistent, "sd": see_consistent}
 
@@ -605,7 +600,7 @@ def main(sex):
 if __name__ == "__main__":
     results = [main(sex) for sex in SEXES]
 
-    print("\n\n=== Summary: drift / cleaned innovation SD by sex (adopted 16-year basis) ===")
+    print("\n\n=== Summary: drift / cleaned innovation SD by sex (SVD cross-check basis, not adopted) ===")
     header = f"{'Sex':<12}{'drift':>12}{'SD':>12}"
     print(header)
     print("-" * len(header))
