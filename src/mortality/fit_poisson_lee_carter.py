@@ -253,6 +253,50 @@ def plot_compare_kt(years_all, k_p, years_svd, k_s, drift, see, sex):
     plt.savefig(path, dpi=130); plt.close()
     return path
 
+# ----------------------------------------------------------------- C7: the 2008 question
+DIAG_YEAR = 2008   # war-period year with a strong residual band (C7)
+
+
+def diagnose_2008(D, E, a, b, k_fit, fit_years, vis):
+    """C7: is DIAG_YEAR a LEVEL shock (k jumps) or an age-SHAPE anomaly
+    (some ages far above the model, others below, with k roughly on trend)?
+    (1) misfit of each fitted year = sum of squared deviance residuals,
+        divided by the median year;
+    (2) actual / fitted deaths by age in DIAG_YEAR vs the typical misfit;
+    (3) the C2 rule applied to DIAG_YEAR: a dummy needs a jump up AND a
+        jump back down, both beyond VIS_THRESHOLD."""
+    Dhat = E * np.exp(a[:, None] + np.outer(b, k_fit))
+    _, resid = deviance(D, Dhat)
+    misfit = (resid ** 2).sum(axis=0)
+    misfit_ratio = misfit / np.median(misfit)
+    j = fit_years.index(DIAG_YEAR)
+
+    ratio = D[:, j] / Dhat[:, j]
+    other = np.delete(np.abs(D / Dhat - 1), j, axis=1)
+    typical_pct = 100 * np.median(other, axis=1)
+
+    t = vis["years_dk"]
+    z_in = vis["z"][t.index(DIAG_YEAR)]
+    z_next = vis["z"][t.index(DIAG_YEAR + 1)]
+    needs_dummy = (z_in > VIS_THRESHOLD) and (z_next < -VIS_THRESHOLD)
+    return dict(misfit_ratio=dict(zip(fit_years, misfit_ratio)), ratio=ratio,
+                typical_pct=typical_pct, z_in=z_in, z_next=z_next,
+                needs_dummy=needs_dummy, total_ratio=D[:, j].sum() / Dhat[:, j].sum())
+
+
+def refit_without_2008(D_all, E_all, years_all, b_adopted, drift_adopted, see_adopted):
+    """C7 sensitivity: refit a(x), b(x) on 15 years (also excluding DIAG_YEAR)
+    and compare with the adopted 16-year basis. Small changes = keeping
+    DIAG_YEAR in the basis is harmless."""
+    excl = set(SHOCK_YEARS) | {DIAG_YEAR}
+    idx = [years_all.index(y) for y in YEARS if y not in excl]
+    a15, b15, _, _, _ = fit_poisson_lc(D_all[:, idx], E_all[:, idx])
+    k15 = np.array([k_given_basis(D_all[:, years_all.index(y)], E_all[:, years_all.index(y)], a15, b15)
+                    for y in YEARS])
+    drift15, see15, _, _ = fit_rwd_with_dummies(k15, YEARS)
+    return dict(corr_b=np.corrcoef(b_adopted, b15)[0, 1], maxdiff_b=np.abs(b_adopted - b15).max(),
+                drift=(drift_adopted, drift15), sd=(see_adopted, see15))
+
 def plot_dk(vis, sex):
     """C1: year-on-year changes in k(t), with the C2 threshold band."""
     t, dk = vis["years_dk"], vis["dk"]
@@ -329,6 +373,15 @@ def main(sex):
     # Fitted vs actual total deaths by year (the quantity Lee & Carter's second stage matches)
     Dhat_all = E_all * np.exp(a[:, None] + np.outer(b, k_all))
     tot_ratio = Dhat_all.sum(axis=0) / D_all.sum(axis=0)
+    
+    # C7: the 2008 question
+    d08 = diagnose_2008(D, E, a, b, k_fit, fit_years, vis)
+    s08 = refit_without_2008(D_all, E_all, years_all, b, drift, see)
+    tag08 = sex.replace(" ", "_").lower()
+    TAB_DIR.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame({"age": AGE_LABELS, f"actual_over_fitted_{DIAG_YEAR}": d08["ratio"],
+                  "typical_abs_pct_other_years": d08["typical_pct"]}).to_csv(
+        TAB_DIR / f"plc_{DIAG_YEAR}_diagnostic_{tag08}.csv", index=False)
 
     # P6: SVD + least-squares cross-check (the existing adopted basis, from qx)
     Q = load_qx_matrix(sex, YEARS)
@@ -385,6 +438,21 @@ def main(sex):
     print(f"{'Poisson LC, interpolation (check)':<34}{drift_i:>10.4f}{see_i:>10.4f}")
     print(f"{'SVD + least squares, dummies':<34}{drift_s:>10.4f}{see_s:>10.4f}"
           + "".join(f"{g:>10.3f} ({se:.3f})" for g, se in shocks_s.values()))
+    worst = sorted(d08["misfit_ratio"].items(), key=lambda kv: -kv[1])[:3]
+    print(f"C7 {DIAG_YEAR} diagnostic:")
+    print("  Misfit vs median year (worst three): "
+          + ", ".join(f"{y}: {r:.1f}x" for y, r in worst))
+    print(f"  {DIAG_YEAR} actual / fitted deaths by age (typical misfit at that age in brackets):")
+    cells = [f"{lab}: {100 * (r - 1):+.0f}% ({tp:.0f}%)"
+             for lab, r, tp in zip(AGE_LABELS, d08["ratio"], d08["typical_pct"])]
+    for i in range(0, len(cells), 7):
+        print("    " + ",  ".join(cells[i:i + 7]))
+    print(f"  {DIAG_YEAR} total deaths actual / fitted: {d08['total_ratio']:.3f}")
+    print(f"  C2 rule for {DIAG_YEAR}: z into = {d08['z_in']:.1f}, z of next change = {d08['z_next']:.1f} -> "
+          f"{'needs a dummy' if d08['needs_dummy'] else 'no spike pattern, no dummy'}")
+    print(f"  Sensitivity, basis also excluding {DIAG_YEAR} (15 years): b_x corr {s08['corr_b']:.4f} "
+          f"(max |diff| {s08['maxdiff_b']:.4f}); drift {s08['drift'][0]:.3f} -> {s08['drift'][1]:.3f}; "
+          f"SD {s08['sd'][0]:.3f} -> {s08['sd'][1]:.3f}")
     print("Out-of-sample k vs RWD from 2018 (z-score; |z|>1.96 = outside 95% band):")
     for y in OOS_YEARS:
         print(f"  {y}: k = {k_all[years_all.index(y)]:8.3f}   z = {z[y]:6.2f}")
