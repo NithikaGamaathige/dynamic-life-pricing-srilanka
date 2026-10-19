@@ -349,3 +349,10 @@ parameter sets and the estimator/shock metadata).
 Not yet decided (record here when settled): forecast jump-off point (fitted vs actual 2018
 rates); closure above age 100; abridged-to-single-age conversion method.
 
+
+**Caveats on the Poisson estimator (E9; detail in provenance §12.1).** WPP deaths are model
+estimates, not registered counts, so the Poisson likelihood is used only as an estimation
+criterion: no Poisson standard errors, chi-square goodness-of-fit tests, or deviance
+residuals read as Poisson noise. Exposures are WPP mid-year population, a projection after
+2012. Rates from WPP qx exceed deaths/population by 3–8% at ages 80+; the Poisson basis
+avoids this.
