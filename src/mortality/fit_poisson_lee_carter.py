@@ -382,6 +382,40 @@ def compare_ts_models(k, years):
     lr_ar = 2 * (rows[-1]["llf"] - llf_rw)
     return rows, lb, lr_ar
 
+
+# ----------------------------------------------------------------- F5: statsmodels cross-check
+SM_TOL = 1e-6
+
+
+def statsmodels_crosscheck(k, years, drift_full, see_full, shocks, drift_p, see_p, start=PEACE_START):
+    """F5: refit both random walks with statsmodels SARIMAX (an independent
+    maximum-likelihood route) and assert it reproduces the hand calculations.
+    SARIMAX reports the ML variance SSR/n; rescaling by n/(n - parameters)
+    gives the unbiased sigma used in this script."""
+    years = list(years)
+    yrs = np.asarray(years)
+    pulses = np.column_stack([(yrs == s).astype(float) for s in SHOCK_YEARS])
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        m_full = sm.tsa.SARIMAX(k, exog=pulses, order=(0, 1, 0), trend="c",
+                                simple_differencing=True).fit(disp=False)
+        seg = np.asarray(k)[years.index(start):]
+        m_peace = sm.tsa.SARIMAX(seg, order=(0, 1, 0), trend="c",
+                                 simple_differencing=True).fit(disp=False)
+    pf = dict(zip(m_full.model.param_names, m_full.params))
+    pp = dict(zip(m_peace.model.param_names, m_peace.params))
+    n_f, n_p = len(k) - 1, len(seg) - 1
+    sd_f = np.sqrt(pf["sigma2"] * n_f / (n_f - 1 - len(SHOCK_YEARS)))
+    sd_p = np.sqrt(pp["sigma2"] * n_p / (n_p - 1))
+    gammas = [pf[f"x{i + 1}"] for i in range(len(SHOCK_YEARS))]
+
+    diffs = {"full drift": pf["intercept"] - drift_full, "full sigma": sd_f - see_full,
+             "peace drift": pp["intercept"] - drift_p, "peace sigma": sd_p - see_p}
+    diffs.update({f"gamma {s}": g - shocks[s][0] for s, g in zip(SHOCK_YEARS, gammas)})
+    for name, d in diffs.items():
+        assert abs(d) < SM_TOL, f"F5: statsmodels and hand calculation disagree on {name} by {d:.2e}"
+    return max(abs(d) for d in diffs.values())
+
 # ----------------------------------------------------------------- C7: the 2008 question
 DIAG_YEAR = 2008   # war-period year with a strong residual band (C7)
 
@@ -529,7 +563,9 @@ def main(sex):
                   {"extra_coef": "; ".join(f"{nm}={v:.3f}" for nm, (v, _) in r["coef"].items())}
                   for r in ts_rows]).to_csv(TAB_DIR / f"plc_ts_compare_{sex.replace(' ', '_').lower()}.csv",
                                             index=False)
-    
+    # F5: independent statsmodels check of both random walks
+    f5_maxdiff = statsmodels_crosscheck(k18, YEARS, drift_full, see_full, shocks, drift_p, see_p)    
+
     # C7: the 2008 question
     d08 = diagnose_2008(D, E, a, b, k_fit, fit_years, vis)
     s08 = refit_without_2008(D_all, E_all, years_all, b, drift, see)
@@ -635,6 +671,8 @@ def main(sex):
           f"LR AR(1)+trend vs RW = {ts_lr:.2f} (unit-root test: non-standard distribution, "
           f"5% critical value well above chi-square's 5.99)")
     print(f"  Ljung-Box p-values on RW residuals (lags 3, 5): {ts_lb[0]:.2f}, {ts_lb[1]:.2f}  (> 0.05 = no autocorrelation left)")
+    print(f"F5 statsmodels cross-check (drift, sigma, shock sizes; both random walks): "
+          f"PASS, largest difference {f5_maxdiff:.1e}")
     print("Out-of-sample k vs RWD from 2018 (z-score; |z|>1.96 = outside 95% band):")
     print(f"  {'':6}{'k':>9}{'z adopted':>12}{'z full window':>15}")
     for y in OOS_YEARS:
