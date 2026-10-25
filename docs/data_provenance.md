@@ -508,3 +508,23 @@ from it). Values are Both / Male / Female unless stated.
               Immaterial; kept as is.
 - Population mortality: insured-lives α-scaling (0.5, 0.6, 0.7) is applied in Phase 2, not stored
               in the basis.
+
+### 12.12 Validation (Stage I)
+
+- Script:     `src/mortality/validate_basis.py`; outputs in `results/validation/`.
+- I1 walk-forward: whole adopted method refitted on 2001–2015 (adopted drift/σ from 2010–2015,
+              only 5 changes), forecast 2016–2023 from actual 2015 rates.
+              Normal years 2016–18: mean error in m 3.4% (M) / 3.0% (F), e0 error 0.28 / 0.21 yr.
+              2021: error 11.6% / 11.4%, e0 error +1.34 / +1.20 yr; male 2021 is the only year
+              outside the adopted band (z 3.19). Errors are all in one direction (e0 over-
+              forecast): 2010–15 improvement was faster than what followed.
+              Female adopted σ (0.19, 5 changes) is too narrow: actual k outside the band in
+              normal years 2017, 2019, 2020 — evidence that σ from few peacetime years can
+              understate uncertainty; supports reporting all results under both σ values.
+- I2 window sensitivity: windows end 2015/2017/2019, start 2000, 2001–2023 with COVID years
+              decided by the C2 rule. corr(b) ≥ 0.991 for all. Adopted drift −0.67 to −0.69 (M)
+              for all windows except end-2015 (−0.79); e0 2050 (M) 79.4–80.9. In 2001–2023 the
+              rule flags 2021 for females (σ 0.21) but not males (2021 z in 1.83 < 2; male σ 0.95).
+- The adopted 2001–2018 window reproduces the basis exactly (consistency check).
+- I4 reproducibility: full rerun from raw data reproduces every results/tables CSV unchanged;
+              basis reload check passes.
