@@ -467,3 +467,26 @@ from it). Values are Both / Male / Female unless stated.
               ~7–8%/yr implied vs 5.5–6.6% observed); other ages close. To be checked in Stage G
               (G7) and for premium impact in Phase 2; capped improvement as a possible sensitivity.
 - Outputs:    `results/tables/plc_k_forecast_<sex>.csv`, `results/diagnostics/plc_k_fan_<sex>.png`.
+
+### 12.10 Forecast qx table — Stage G decisions and results
+
+- Script:     `src/mortality/build_forecast_table.py` (reads the Poisson script's outputs).
+- G1 jump-off: actual 2018 single-age rates m = deaths/population (Lee & Miller 2001); fitted
+              2018 rates differed from actual by up to 11% at young ages (≈0–1% at 40+).
+- G5 single ages: m(x,2018+h) = m(x,2018)·exp(b(x)·(k(2018+h) − k(2018))); b(x) linear between
+              abridged-group midpoints; constant-within-group b computed as a check.
+- G4 closure: Kannisto logistic fitted to ages 80–99 each year, used for 100–109; q(110) = 1.
+- q = 1 − exp(−m). Built for Male and Female, adopted and sensitivity k paths, 2018–2120.
+- G7 checks (all pass): q in (0,1]; q falls every year at every age; q rises with age 30–110;
+              e0 rises every year; first forecast step ≤ 7.7%. 2018 period e0 73.11 (M) / 79.82 (F)
+              vs WPP abridged 73.10 / 79.80. Kannisto join smooth (male q99 0.382, q100 0.395).
+- e0 forecast (adopted): male 79.4 (2050), 89.6 (2120); female 84.9 (2050), 92.4 (2120).
+- Cohort effect (G6): male age 20, 30-year term from 2019 — P(death in term) 3.1% on the cohort
+              diagonal vs 5.8% on the 2019 period column.
+- Limitation: very steep young-adult improvement (male q at 20 falls 85% by 2043, 98% by 2068);
+              by 2080 young-adult q falls below child q. Linear vs constant-in-group b differs by
+              up to 24% in 2043 q at ages 14–15 and 29–30. Planned Phase 2 sensitivity: capped
+              young-age improvement and/or b(x) from 2010–2018; report premium impact at young
+              entry ages.
+- Outputs:    `results/tables/qx_forecast_<sex>_<basis>.csv` (ages 0–110 × 2018–2120),
+              `results/tables/qx_cohort_examples_<sex>.csv`, `results/diagnostics/qx_forecast_<sex>.png`.
