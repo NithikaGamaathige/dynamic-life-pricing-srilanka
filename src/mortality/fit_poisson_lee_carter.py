@@ -383,6 +383,44 @@ def compare_ts_models(k, years):
     return rows, lb, lr_ar
 
 
+# ----------------------------------------------------------------- F6/F8: full-horizon forecast
+FORECAST_END = 2120          # covers whole life from age 20 to ~110 for policies issued up to ~2030
+JUMP_OFF = 2018              # last year of the basis window; forecast h = 1 .. FORECAST_END - JUMP_OFF
+Z95 = 1.959964
+
+
+def forecast_k(k_jump, drift, sd, se_drift, h_max=FORECAST_END - JUMP_OFF):
+    """F6: random walk with drift forecast from the jump-off year.
+        centre(h) = k(2018) + h * drift
+        SD(h)     = sqrt(h * sigma^2 + h^2 * SE(drift)^2)
+    The first term is year-to-year randomness (grows with sqrt(h)); the second is
+    uncertainty about the trend itself (grows with h, so it dominates far out)."""
+    h = np.arange(1, h_max + 1)
+    centre = k_jump + h * drift
+    sd_h = np.sqrt(h * sd ** 2 + h ** 2 * se_drift ** 2)
+    assert np.all(np.diff(sd_h) > 0), "forecast SD must widen with the horizon"
+    return h, centre, sd_h
+
+
+def plot_k_fan(years_hist, k_hist, years_f, fc_adopted, fc_full, sex):
+    """F8: k(t) history with the 95% forecast fans to FORECAST_END."""
+    (_, c_a, s_a), (_, c_f, s_f) = fc_adopted, fc_full
+    plt.figure(figsize=(11, 4.5))
+    plt.fill_between(years_f, c_f - Z95 * s_f, c_f + Z95 * s_f, color="grey", alpha=0.15,
+                     label="95% band, full window (sensitivity)")
+    plt.fill_between(years_f, c_a - Z95 * s_a, c_a + Z95 * s_a, color="tab:blue", alpha=0.3,
+                     label=f"95% band, peacetime {PEACE_START}-2018 (adopted)")
+    plt.plot(years_f, c_a, color="tab:blue", lw=1.5, label="central forecast (adopted)")
+    plt.plot(years_f, c_f, color="grey", lw=1, ls="--", label="central forecast (sensitivity)")
+    plt.plot(years_hist, k_hist, color="black", marker="o", ms=3, lw=1, label="k(t), 2001-2023")
+    plt.axvline(JUMP_OFF + 0.5, color="black", lw=0.8)
+    plt.xlabel("year"); plt.ylabel("k(t)"); plt.legend(fontsize=8, loc="lower left")
+    plt.title(f"k(t) forecast to {FORECAST_END}, drift uncertainty included -- {sex}")
+    plt.tight_layout()
+    path = FIG_DIR / f"plc_k_fan_{sex.replace(' ', '_').lower()}.png"
+    plt.savefig(path, dpi=130); plt.close()
+    return path
+
 # ----------------------------------------------------------------- F5: statsmodels cross-check
 SM_TOL = 1e-6
 
@@ -566,6 +604,21 @@ def main(sex):
     # F5: independent statsmodels check of both random walks
     f5_maxdiff = statsmodels_crosscheck(k18, YEARS, drift_full, see_full, shocks, drift_p, see_p)    
 
+    # F6/F8: full-horizon forecasts, both parameter sets, drift uncertainty included
+    se_full = see_full / np.sqrt(len(YEARS) - 1)   # dummies are orthogonal to the constant
+    k_jump = k_all[years_all.index(JUMP_OFF)]
+    fc_a = forecast_k(k_jump, drift_p, see_p, peace["se_drift"])
+    fc_f = forecast_k(k_jump, drift_full, see_full, se_full)
+    years_f = JUMP_OFF + fc_a[0]
+    pd.DataFrame({"year": years_f, "h": fc_a[0],
+                  "k_adopted": fc_a[1], "sd_adopted": fc_a[2],
+                  "lo95_adopted": fc_a[1] - Z95 * fc_a[2], "hi95_adopted": fc_a[1] + Z95 * fc_a[2],
+                  "k_sensitivity": fc_f[1], "sd_sensitivity": fc_f[2],
+                  "lo95_sensitivity": fc_f[1] - Z95 * fc_f[2], "hi95_sensitivity": fc_f[1] + Z95 * fc_f[2]}
+                 ).to_csv(TAB_DIR / f"plc_k_forecast_{sex.replace(' ', '_').lower()}.csv", index=False)
+    p6 = plot_k_fan(years_all, k_all, years_f, fc_a, fc_f, sex)
+    z21_se = (k_all[years_all.index(2021)] - fc_a[1][2]) / fc_a[2][2]
+
     # C7: the 2008 question
     d08 = diagnose_2008(D, E, a, b, k_fit, fit_years, vis)
     s08 = refit_without_2008(D_all, E_all, years_all, b, drift, see)
@@ -674,13 +727,21 @@ def main(sex):
     print(f"F5 statsmodels cross-check (drift, sigma, shock sizes; both random walks): "
           f"PASS, largest difference {f5_maxdiff:.1e}")
     print("Out-of-sample k vs RWD from 2018 (z-score; |z|>1.96 = outside 95% band):")
+    print(f"F6 forecast of k(t) from {JUMP_OFF} to {FORECAST_END} (95% half-width = 1.96 x SD, drift uncertainty included):")
+    print(f"  {'year':>6}{'h':>5}{'k adopted':>12}{'+/-':>8}{'k sensitivity':>16}{'+/-':>8}{'drift share (adopted)':>24}")
+    for hh in (1, 5, 10, 25, 50, 75, FORECAST_END - JUMP_OFF):
+        i = hh - 1
+        share = (hh ** 2 * peace["se_drift"] ** 2) / fc_a[2][i] ** 2
+        print(f"  {JUMP_OFF + hh:>6}{hh:>5}{fc_a[1][i]:>12.2f}{Z95 * fc_a[2][i]:>8.2f}"
+              f"{fc_f[1][i]:>16.2f}{Z95 * fc_f[2][i]:>8.2f}{share:>24.0%}")
+    print(f"  2021 z with drift uncertainty included (adopted): {z21_se:.2f}")
     print(f"  {'':6}{'k':>9}{'z adopted':>12}{'z full window':>15}")
     for y in OOS_YEARS:
         print(f"  {y}: {k_all[years_all.index(y)]:8.3f}{z_p[y]:12.2f}{z_f[y]:15.2f}")
     print("Fitted / actual total deaths: "
           + ", ".join(f"{y}: {r:.3f}" for y, r in zip(years_all, tot_ratio)
                       if y in SHOCK_YEARS or y in OOS_YEARS))
-    print(f"Saved: {p1}, {p2}, {p3}, {p4}, {p5}")
+    print(f"Saved: {p1}, {p2}, {p3}, {p4}, {p5}, {p6}")
     return {"sex": sex, "drift": drift_p, "se_drift": peace["se_drift"], "sd": see_p, "sd_ci": peace["sd_ci"],
             "drift_full": drift_full, "sd_full": see_full,
             "g2004": shocks[2004][0], "g2009": shocks[2009][0]}

@@ -448,3 +448,22 @@ from it). Values are Both / Male / Female unless stated.
               fitted and the fitted line rises in 2021 only because the single k_t moves all ages
               together — illustrating why COVID is applied as an age-specific shock (§12.1).
 - Tables:     `results/tables/plc_r2_age_<sex>.csv`.
+
+### 12.9 Forecast of k(t) — horizon and results (F6, F8)
+
+- Horizon:    2019–2120 (h = 1…102), jump-off k(2018). Chosen to cover whole-life cover from
+              age 20 to the closure age for policies issued up to ~2030; longer than needed for
+              term products. Materiality of far-future years to be checked in Phase 2 (share of
+              APV beyond 50 years).
+- Method:     centre = k(2018) + h·drift; SD = √(h·σ² + h²·SE(drift)²); 95% band ± 1.96·SD.
+              Both parameter sets (adopted peacetime; sensitivity full window, SE = σ/√17).
+- Result:     central paths nearly identical (2120: −71.4 vs −70.3, Both). Adopted bands far
+              narrower short/medium term (2028: ±2.4 vs ±8.2, Both). Drift uncertainty's share
+              of forecast variance rises from 11% (h=1) to 93% (h=102). Female sensitivity band is
+              narrower at long horizons (more precise drift from 17 changes).
+- 2021 check: with drift uncertainty included, z = 4.71 / 3.63 / 5.71 (Both / Male / Female):
+              still outside the adopted 95% band.
+- Limitation: implied improvement exceeds observed 2010–18 improvement at ages 15–29 (male
+              ~7–8%/yr implied vs 5.5–6.6% observed); other ages close. To be checked in Stage G
+              (G7) and for premium impact in Phase 2; capped improvement as a possible sensitivity.
+- Outputs:    `results/tables/plc_k_forecast_<sex>.csv`, `results/diagnostics/plc_k_fan_<sex>.png`.
