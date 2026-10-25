@@ -490,3 +490,21 @@ from it). Values are Both / Male / Female unless stated.
               entry ages.
 - Outputs:    `results/tables/qx_forecast_<sex>_<basis>.csv` (ages 0–110 × 2018–2120),
               `results/tables/qx_cohort_examples_<sex>.csv`, `results/diagnostics/qx_forecast_<sex>.png`.
+
+### 12.11 Saved mortality basis (H1) and the 2001 window start
+
+- Files:      `models/lee_carter_basis_<sex>.npz` (Male, Female) and `_meta.json`, written by
+              `src/mortality/basis.py`; loaded in Phase 2 with `load_basis(sex, basis)` and
+              `cohort_q(B, age, year, n)`. Contents: a_x, b_x (group and single-age), actual 2018
+              single-age rates, k history 2001–2023, forecast k and SD 2019–2120 (adopted and
+              sensitivity), q surfaces ages 0–110 × 2018–2120 (both), drift/σ/SE/CI, shock sizes,
+              and metadata (every decision with its section here, code commit, SHA-256 of each
+              input data file).
+- Check:      on save, the file is reloaded; both q surfaces are identical to the Stage G CSVs and
+              cohort_q reproduces the G6 examples exactly.
+- 2001 start: the window starts in 2001 although WPP data begin in 2000; this is an inherited
+              design choice. Tested: starting in 2000 changes b_x by corr 0.9994 (max |diff| ≈ 0.003,
+              Male and Female) and does not affect the adopted drift/σ (estimated on 2010–2018).
+              Immaterial; kept as is.
+- Population mortality: insured-lives α-scaling (0.5, 0.6, 0.7) is applied in Phase 2, not stored
+              in the basis.

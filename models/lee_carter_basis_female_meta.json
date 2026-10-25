@@ -1,0 +1,26 @@
+{
+  "sex": "Female",
+  "created_utc": "2026-10-25T17:18:04+00:00",
+  "git_commit_of_code": "2e6f926",
+  "population_mortality": "WPP 2024 Sri Lanka population mortality; insured-lives alpha scaling (0.5, 0.6, 0.7) is applied in Phase 2, not here",
+  "estimator": "Poisson Lee-Carter, maximum likelihood (Brouhns, Denuit & Vermunt 2002); SVD + least squares kept as cross-check (provenance 12.1)",
+  "ages_fitted": "21 abridged groups 0, 1-4, ..., 95-99 (100+ excluded from fit)",
+  "basis_window": "2001-2018; a_x, b_x on 16 years excluding 2004 and 2009",
+  "window_start_note": "2001 start is an inherited design choice; starting in 2000 changes b_x by corr 0.9994 (Male, Female) and does not affect the adopted drift/sigma (2010-2018) -- immaterial (provenance 12.11)",
+  "shock_treatment": "2004, 2009: +1/-1 intervention dummies in the k_t random walk (visible under the C2 robust rule); 2008 kept, no dummy (12.2-12.4)",
+  "time_series_model": "random walk with drift, retained after Box-Jenkins comparison (12.6)",
+  "drift_sigma_adopted": "peacetime 2010-2018 (8 changes) (12.5)",
+  "drift_sigma_sensitivity": "full window 2001-2018 with 2004/2009 dummies (12.3)",
+  "forecast": "k(2018+h) = k(2018) + h*drift; SD = sqrt(h sigma^2 + h^2 SE^2); h = 1..102 (12.9)",
+  "jump_off": "actual 2018 single-age rates deaths/population (Lee & Miller 2001) (12.10)",
+  "single_ages": "b_x linear between abridged-group midpoints (12.10)",
+  "closure": "Kannisto logistic fitted to ages 80-99 each year, ages 100-109; q(110) = 1 (12.10)",
+  "q_from_m": "q = 1 - exp(-m)",
+  "q_surface": "rows ages 0-110, columns years 2018-2120 (2018 = jump-off year); Q_adopted uses the central adopted k path, Q_sensitivity the sensitivity path",
+  "known_limitation": "steep young-adult improvement (male q at age 20 falls 85% by 2043); Phase 2 sensitivity planned (12.10)",
+  "input_data_sha256": {
+    "data\\raw\\un_wpp\\deaths_single_age_sri_lanka_2000_2023.csv": "0c27fe683da6451dd6c6e409837ee63a9e243f010c3e68f0b2fb210948e776f8",
+    "data\\raw\\un_wpp\\population_single_age_sri_lanka_2000_2023.csv": "3d2c2f7397659214894c4d9fc1f724d14885873cb80d408c3c3aa006b154395d",
+    "data\\raw\\un_wpp\\qx_abridged_sri_lanka_2000_2021.csv": "70ea59e1eae80c94e83badd412c22eee713dfe8ea008a1bfc54c1bea8e5b6960"
+  }
+}

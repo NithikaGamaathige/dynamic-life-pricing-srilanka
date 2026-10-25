@@ -356,3 +356,20 @@ criterion: no Poisson standard errors, chi-square goodness-of-fit tests, or devi
 residuals read as Poisson noise. Exposures are WPP mid-year population, a projection after
 2012. Rates from WPP qx exceed deaths/population by 3–8% at ages 80+; the Poisson basis
 avoids this.
+
+**Supervisor paragraph (final, replaces the §11 template).**
+> The static mortality basis is a Poisson Lee–Carter model (Brouhns, Denuit & Vermunt 2002) fitted
+> to UN WPP 2024 Sri Lankan deaths and population in 21 age groups over 2001–2018; 2019–2023 are
+> excluded so the pricing basis is shock-naive, and the study shocks are reintroduced at the
+> stress-scenario layer. The 2004 tsunami and 2009 war-end years are excluded from a(x) and b(x),
+> which they would otherwise distort (correlation 0.85–0.89), and are handled in the k(t) random
+> walk by intervention dummies after passing a pre-specified robust visibility rule; 2008 is an
+> age-shape anomaly and stays in the basis. The random walk with drift was retained after comparison
+> with ARIMA alternatives; its drift and volatility are estimated on the post-war years 2010–2018,
+> with the full window as a sensitivity case, a choice fixed before any pricing result existed. The
+> pricing table starts from actual 2018 single-age rates, is closed above age 99 with Kannisto, and
+> is read along cohort diagonals to 2120. The basis is population mortality used as a proxy for
+> insured lives (α-scaling sensitivity in Phase 2), cross-checked — not verified — against DCS life
+> tables. Because the static and dynamic strategies are evaluated on the same simulated basis, error
+> in the basis itself is not tested by the comparison; this is a stated limitation, addressed by the
+> window and parameter sensitivity runs and the planned young-age improvement sensitivity.
