@@ -4,7 +4,7 @@ Poisson Lee-Carter (Brouhns, Denuit & Vermunt, 2002) -- main mortality basis.
     D(x,t) ~ Poisson( E(x,t) * exp(a_x + b_x * k_t) )
 
 Fitted by maximum likelihood (Goodman's one-parameter-at-a-time Newton updates)
-on the SAME adopted design as the SVD basis in src/fit_lee_carter.py:
+on the SAME adopted design as the SVD basis in src/mortality/fit_lee_carter.py:
 21 abridged ages (0, 1-4, 5-9, ..., 95-99; 100+ dropped), window 2001-2018,
 a_x and b_x estimated on the 16 non-shock years (2004 and 2009 excluded).
 k_t for the excluded years 2004/2009, and out-of-sample for 2019-2023, is

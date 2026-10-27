@@ -30,7 +30,7 @@ Read this box first. Every choice here is a defensible decision you must be able
 
 * Environment (pin in `requirements.txt`): `numpy`, `pandas`, `scipy`, `statsmodels`, `matplotlib`. (SHAP / stable-baselines3 are for later phases.)
 * Repo layout already scaffolded: `data/`, `src/`, `docs/`, `results/`, `models/`.
-* Put the raw CSV in `data/raw/`. Never edit it in place.
+* Put the raw CSV in `data/raw/un_wpp/`. Never edit it in place.
 * Everything below is deterministic (SVD + closed-form drift) — no random seed needed **unless** you bootstrap parameter intervals (Step 8, optional), where you must set and log a seed.
 
 \---
@@ -163,7 +163,7 @@ Do **not** dummy blindly. First look at whether the shocks are even visible in t
 
 1. Plot `k\_t` and its year-on-year differences `Δk\_t`.
 2. Ask: do 2004 and/or 2009 show a spike clearly outside the run of the other differences (e.g. > \~2 standard deviations of `Δk`)?
-* **If visible** → treat as intervention dummies in the k-forecast model (Step 7) and, because these years also feed the SVD, run the **b\_x-stability check**: refit `b\_x` with 2004 \& 2009 columns excluded and confirm `b\_x` barely moves. If `b\_x` shifts materially, down-weight those years in the decomposition (the Robben et al. 2022 mechanism) rather than only dummying `k\_t`.
+* **If visible** → treat as intervention dummies in the k-forecast model (Step 8) and, because these years also feed the SVD, run the **b\_x-stability check**: refit `b\_x` with 2004 \& 2009 columns excluded and confirm `b\_x` barely moves. If `b\_x` shifts materially, down-weight those years in the decomposition (the Robben et al. 2022 mechanism) rather than only dummying `k\_t`.
 * **If not visible** (WPP interpolation may have smoothed them) → note that in the provenance log and skip the dummy. Absence is a finding, not a failure.
 
 Record the decision either way, with the plot committed to `results/diagnostics/`.
@@ -200,6 +200,7 @@ r2\_age = 1 - resid.var(axis=1) / logM.var(axis=1)   # per age group
 \---
 
 ## 8 · Forecast `k\_t` — random walk with drift
+> **Amended (see §14):** as executed, drift and σ are adopted from 2010–2018 with +1/−1 dummies; the full window is the sensitivity; horizon 2019–2120.
 
 The basis needs `k` projected past 2018 to build the forward mortality surface a policy is priced against.
 
@@ -227,6 +228,7 @@ SD(k̂)      = sqrt( h\*see^2 + (h\*sec)^2 )      # drop 2nd term for innovation
 \---
 
 ## 9 · Reconstruct the forecast mortality surface → back to qx
+> **Amended (see §14):** as executed, the surface starts from the actual 2018 rates, is built at single ages 0–110 (G5) and is closed with Kannisto. The code below is the original outline.
 
 For each future year `t` in your pricing horizon:
 
@@ -244,6 +246,7 @@ Q\_hat    = 1 - np.exp(-n\[:, None] \* M\_hat)          # back to qx for pricing
 \---
 
 ## 10 · Validation battery
+> **Amended (see §14):** as executed, the walk-forward test runs to 2023 and the window set is wider; results in provenance §12.12.
 
 You asked for all of it. Four distinct tests, each answering a different question.
 
@@ -373,3 +376,20 @@ avoids this.
 > tables. Because the static and dynamic strategies are evaluated on the same simulated basis, error
 > in the basis itself is not tested by the comparison; this is a stated limitation, addressed by the
 > window and parameter sensitivity runs and the planned young-age improvement sensitivity.
+
+---
+
+## 14 · Amendment 2 — Steps 8–11 as executed (Stages F–I)
+
+| Step | Original plan | As executed | Why |
+|---|---|---|---|
+| 8 Forecast | Random walk with drift on 2001–2018; dummies if Step 6 says so | Random walk with drift and +1/−1 pulse dummies for 2004 and 2009. **Adopted** drift/σ from 2010–2018 (8 changes, chi-square CI for σ); **sensitivity** = full window with dummies. Cross-checked against statsmodels ARIMA(0,1,0) with a trend term. Horizon 2019–2120. SD(h) = √(hσ² + h²SE²). | War-era years inflate σ; peacetime is the relevant regime for pricing (provenance §12.5, §12.9). |
+| 9 Rebuild q | a(x) + b(x)·k̂ at the 21 groups; close 100+ | **Jump-off** at actual 2018 rates: m(x,t) = m(x,2018)·exp(b(x)·(k̂ₜ − k₂₀₁₈)). **Single ages 0–99 (G5):** b(x) interpolated linearly between age-group midpoints, applied to single-age 2018 rates. **Closure:** Kannisto logistic fitted to ages 80–99 each year, used for 100–109; q(110) = 1. q = 1 − exp(−m). Cohort q read along diagonals (`cohort_q`). | Avoids a jump at 2018 (Lee & Miller 2001); pricing needs single ages and a closed table (provenance §12.10). |
+| 10a Walk-forward | Fit 2001–2015, test 2016–2021 | Same fit, test extended to **2016–2023** (normal / shock / after); measured on deaths ÷ population. | WPP 2024 provides 2022–2023, a real post-shock check. |
+| 10b Windows | 2001–2015 / 2001–2018 / 2001–2021 dummied | End 2015 / 2017 / 2019, start 2000, and **2001–2023 with 2019+ years decided by the C2 rule** (not dummied by default). | Same "diagnose first" principle as Step 6. |
+| 10d Reproducibility | Rerun → identical parameters | Full rerun from raw data reproduces every `results/tables/` CSV byte for byte; the saved basis reloads identically. | |
+| 11 Outputs | `.npz` with parameters and Q | `models/lee_carter_basis_<sex>.npz` + `_meta.json` (decisions, input SHA-256 hashes, code commit); loaded in Phase 2 via `load_basis` / `cohort_q` in `src/mortality/basis.py`. | Phase 2 never refits the mortality model. |
+
+**Scripts (all in `src/mortality/`, run in this order):** `fit_lee_carter.py` (SVD cross-check), `fit_poisson_lee_carter.py` (adopted basis, Steps 2–8), `build_forecast_table.py` (Step 9), `basis.py` (Step 11), `validate_basis.py` (Step 10a, 10b, 10d); `cross_validation.py` is Step 10c.
+
+**Findings carried to Phase 2:** (1) steep implied young-adult improvement (male q at age 20 falls 85% by 2043; up to 24% sensitivity to the b(x) interpolation), so a young-age improvement sensitivity is planned; (2) the walk-forward shows that σ from only five peacetime changes was too narrow for females, so headline results are reported under both the adopted and sensitivity parameters.

@@ -528,3 +528,13 @@ from it). Values are Both / Male / Female unless stated.
 - The adopted 2001–2018 window reproduces the basis exactly (consistency check).
 - I4 reproducibility: full rerun from raw data reproduces every results/tables CSV unchanged;
               basis reload check passes.
+
+### 12.13 Housekeeping (Stage J)
+
+- `fit_lee_carter.py` moved from `src/` to `src/mortality/` (git mv, history kept); earlier
+  entries that name `src/fit_lee_carter.py` refer to the old location. Rerun after the move
+  reproduces all results/tables CSVs unchanged.
+- Protocol: data path and step reference fixed; 2001 window start recorded in §0;
+  Steps 8–11 as executed recorded in §14 (Amendment 2), including the single-age method (G5).
+- requirements.txt: openpyxl and et_xmlfile pinned; pywinpty kept but marked Windows-only.
+- CLAUDE.md: literature folder path corrected to lowercase `docs/literature/`.

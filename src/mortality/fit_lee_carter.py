@@ -23,10 +23,10 @@ Step 7: goodness of fit on the ADOPTED 16-year clean basis (not the discarded
 18-year fit) -- overall variance explained, per-age R2, and a residual heatmap.
 
 Deliberately stops here. Forecasting (Step 8) and the qx reconstruction
-(Step 9) are later stages, not yet implemented.
+(Step 9) are done on the Poisson basis: fit_poisson_lee_carter.py, build_forecast_table.py.
 
 Run from the repository root:
-    python src/fit_lee_carter.py
+    python src/mortality/fit_lee_carter.py
 """
 
 from pathlib import Path

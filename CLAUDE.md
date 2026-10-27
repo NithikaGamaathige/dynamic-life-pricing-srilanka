@@ -48,7 +48,7 @@ their printed output / generated files instead.
 - `models/` — trained agents; not tracked (large, regenerable from code + seeds).
 - `results/figures/`, `results/tables/` — generated outputs, tracked in git.
 - `docs/data_provenance.md` — provenance log for every external dataset (what, source, access date, caveats). Update this whenever a new raw dataset is added.
-- `docs/Literature/` — one reading note per cited paper, indexed in `docs/Literature/README.md` (14-source base set, tiered by how load-bearing each paper is to the design). Consult before citing or positioning the work against prior art.
+- `docs/literature/` — one reading note per cited paper, indexed in `docs/literature/README.md` (14-source base set, tiered by how load-bearing each paper is to the design). Consult before citing or positioning the work against prior art.
 
 ## Data architecture and conventions
 
