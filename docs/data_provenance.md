@@ -538,3 +538,9 @@ from it). Values are Both / Male / Female unless stated.
   Steps 8–11 as executed recorded in §14 (Amendment 2), including the single-age method (G5).
 - requirements.txt: openpyxl and et_xmlfile pinned; pywinpty kept but marked Windows-only.
 - CLAUDE.md: literature folder path corrected to lowercase `docs/literature/`.
+
+## 13. Static baseline (Phase 2) — decision record
+
+- A1 product: n-year level-premium term assurance, S = 1 (reported per LKR 1,000), annual
+  premiums in advance, benefit at end of year of death, no lapses/expenses/select period,
+  issue 1 January (policy year k = calendar year issue+k). Protocol §1.
