@@ -92,3 +92,27 @@ the window's observed range (6.01–11.69%).
 
 **Rule carried to the environment.** The RL environment must credit the same rate i on the
 insurer's fund, so that the expected loss under the basis is exactly zero.
+
+## 4 · Premium basis (A4)
+
+| Item | Definition |
+|---|---|
+| Basis | Net premium: P = S · A¹ₓ:ₙ / äₓ:ₙ, so EPV(premiums) = EPV(benefits) on the basis |
+| Loadings | None — no expenses, commission, profit loading or contingency margin |
+| Hidden margins | None — mortality basis is shock-naive (Phase 1), interest is best estimate (§3) |
+| Check | \|S·A¹ − P·ä\| < 1e-12 for every policy (B8) |
+
+**Why net.** The Static-Failure Proposition is stated for the net equivalence-principle
+premium, so the empirical baseline must be the same object. Any loading is a cushion that
+absorbs part of the shock: the measured static failure would then depend on an arbitrary
+margin rather than on mortality. Net pricing also gives the RL action a clean meaning:
+action 1.0 is the fair best-estimate premium.
+
+**Consequence.** Under the basis the expected loss is exactly zero, so for a large portfolio
+a loss occurs in about half of outcomes even with no shock (a single 40/20 policy makes a loss
+only if the life dies in the term). Insolvency in the environment must reflect the shock, not
+claim noise: Stage F computes the loss variance, and starting capital is set from it in the
+environment phase.
+
+**Limitation.** Market premiums in Sri Lanka are gross (expenses, commission, profit). These
+net premiums are a modelling benchmark and are not compared with market rates.

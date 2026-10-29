@@ -548,3 +548,7 @@ from it). Values are Both / Male / Female unless stated.
   6.01–11.69%; window ends at the 2018 jump-off; 2022 crisis value excluded. Best estimate,
   no prudence margin (consistent with net premium, §4). Environment must credit the same i.
   Protocol §3.
+- A4 premium basis: net equivalence-principle premium; no expense, commission, profit or
+  contingency loading; no hidden margin in mortality (shock-naive) or interest (best estimate).
+  Expected loss under the basis = 0; large-portfolio loss in about half of no-shock outcomes,
+  so capital is set from the Stage F loss variance. Protocol §4.

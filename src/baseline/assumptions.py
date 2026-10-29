@@ -34,6 +34,13 @@ INTEREST_SENSITIVITY = [0.06, 0.12]     # about the window's min and max; alpha 
 TBILL_EVIDENCE_YEARS = (2010, 2018)     # peacetime window, ends at the basis jump-off
 MACRO_PATH = Path("data/raw/cbsl/cbsl_macro_annual_2000_2023.csv")
 
+# ---------------------------------------------------------------- A4: premium basis (protocol section 4)
+PREMIUM_BASIS = "net"        # equivalence principle: EPV(premiums) = EPV(benefits) on the basis
+COMMISSION = 0.0             # no commission
+PROFIT_LOADING = 0.0         # no profit loading
+CONTINGENCY_MARGIN = 0.0     # no risk / contingency margin
+EQUIVALENCE_TOL = 1e-12      # |EPV(benefits) - EPV(premiums)| must be below this (checked in B8)
+
 # A5 (alpha), A6 (bases) are added in later steps.
 
 
@@ -104,6 +111,21 @@ def check_interest():
     return True
 
 
+def check_premium_basis():
+    """A4 check: the premium is a pure net premium -- every loading and margin is zero."""
+    assert PREMIUM_BASIS == "net", "Phase 2 prices net premiums only (protocol section 4)"
+    loadings = {"expense": EXPENSE_LOADING, "commission": COMMISSION,
+                "profit": PROFIT_LOADING, "contingency": CONTINGENCY_MARGIN}
+    for name, value in loadings.items():
+        assert value == 0.0, f"{name} loading must be zero on the net basis"
+    assert 0 < EQUIVALENCE_TOL <= 1e-10, "equivalence tolerance must be tight"
+    print(f"  basis = {PREMIUM_BASIS}; loadings {', '.join(f'{k} {v:g}' for k, v in loadings.items())}")
+    print(f"  equivalence principle to be checked to {EQUIVALENCE_TOL:g} in B8")
+    print("  consequence: expected portfolio loss under the basis = 0, so a loss occurs in about")
+    print("  half of large-portfolio outcomes with no shock -> capital set from Stage F")
+    return True
+
+
 if __name__ == "__main__":
     check_assumptions()
     print("A1 product assumptions: PASS")
@@ -114,3 +136,6 @@ if __name__ == "__main__":
     print("A3 interest:")
     check_interest()
     print("A3 interest: PASS")
+    print("A4 premium basis:")
+    check_premium_basis()
+    print("A4 premium basis: PASS")
