@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
-# ---------------------------------------------------------------- A1: product (protocol §1)
+# ---------------------------------------------------------------- A1: product (protocol section 1)
 PRODUCT = "n-year term assurance, single life"
 SUM_ASSURED = 1.0            # S; results are reported per REPORT_PER units of sum assured
 REPORT_PER = 1000            # premiums shown per LKR 1,000 sum assured
@@ -20,7 +20,7 @@ EXPENSE_LOADING = 0.0        # net premium basis (A4)
 SELECT_PERIOD = False        # no select effect (A5)
 ISSUE_MONTH_DAY = (1, 1)     # issue on 1 January -> policy year k = calendar year issue_year + k
 
-# ---------------------------------------------------------------- A2: policies (protocol §2)
+# ---------------------------------------------------------------- A2: policies (protocol section 2)
 SEXES = ["Male", "Female"]
 POLICY_GRID = [(20, 30), (30, 20), (40, 20), (50, 15), (60, 10)]   # (entry age x, term n)
 HEADLINE = ("Male", 40, 20)                                         # (sex, x, n)
@@ -28,7 +28,27 @@ ISSUE_YEAR = 2019                                                   # issue on 1
 MAX_MATURITY_AGE = 70                                               # every policy ends by this age
 CLOSURE_START_AGE = 100                                             # Kannisto tail starts here (basis meta)
 
-# A3 (interest), A5 (alpha), A6 (bases) are added in later steps.
+# ---------------------------------------------------------------- A3: interest (protocol section 3)
+INTEREST_CENTRAL = 0.09                 # best estimate: 2010-2018 T-bill mean, rounded (pending approval)
+INTEREST_SENSITIVITY = [0.06, 0.12]     # about the window's min and max; alpha = 0.6, adopted basis only
+TBILL_EVIDENCE_YEARS = (2010, 2018)     # peacetime window, ends at the basis jump-off
+MACRO_PATH = Path("data/raw/cbsl/cbsl_macro_annual_2000_2023.csv")
+
+# A5 (alpha), A6 (bases) are added in later steps.
+
+
+def discount(i):
+    """Return (v, d) for a flat annual effective rate i."""
+    return 1.0 / (1.0 + i), i / (1.0 + i)
+
+
+def check_assumptions():
+    """Fail loudly if a product setting is changed to something Phase 2 does not support."""
+    assert SUM_ASSURED > 0, "sum assured must be positive"
+    assert LAPSES is False, "lapses are out of scope (protocol section 1)"
+    assert EXPENSE_LOADING == 0.0, "Phase 2 prices net premiums only (protocol section 4)"
+    assert ISSUE_MONTH_DAY == (1, 1), "cohort_q alignment assumes issue on 1 January"
+    return True
 
 
 def check_policy_grid():
@@ -57,14 +77,30 @@ def check_policy_grid():
     return True
 
 
+def check_interest():
+    """A3 check: rates are sensible, the central rate is the rounded T-bill mean,
+    and the sensitivities span the observed range in the evidence window."""
+    import pandas as pd
 
+    rates = [INTEREST_CENTRAL] + INTEREST_SENSITIVITY
+    assert all(0 < r < 0.20 for r in rates), "interest rates must be in (0, 20%)"
+    assert min(INTEREST_SENSITIVITY) < INTEREST_CENTRAL < max(INTEREST_SENSITIVITY), \
+        "central rate must lie between the sensitivities"
 
-def check_assumptions():
-    """Fail loudly if a product setting is changed to something Phase 2 does not support."""
-    assert SUM_ASSURED > 0, "sum assured must be positive"
-    assert LAPSES is False, "lapses are out of scope (protocol §1)"
-    assert EXPENSE_LOADING == 0.0, "Phase 2 prices net premiums only (protocol §4)"
-    assert ISSUE_MONTH_DAY == (1, 1), "cohort_q alignment assumes issue on 1 January"
+    macro = pd.read_csv(MACRO_PATH)
+    y0, y1 = TBILL_EVIDENCE_YEARS
+    tb = macro[(macro.year >= y0) & (macro.year <= y1)].tbill_364d_pct
+    assert len(tb) == y1 - y0 + 1, "missing T-bill years in the evidence window"
+    mean_tb = tb.mean() / 100
+    assert abs(INTEREST_CENTRAL - mean_tb) < 0.005, "central rate should be the rounded T-bill mean"
+    assert tb.min() / 100 - 0.005 <= min(INTEREST_SENSITIVITY) and \
+        max(INTEREST_SENSITIVITY) <= tb.max() / 100 + 0.005, \
+        "sensitivities should span the window range"
+
+    v, d = discount(INTEREST_CENTRAL)
+    print(f"  T-bill {y0}-{y1}: mean {mean_tb:.2%}, range {tb.min():.2f}%-{tb.max():.2f}%")
+    print(f"  central i = {INTEREST_CENTRAL:.0%} (v = {v:.6f}, d = {d:.6f}); "
+          f"sensitivities {', '.join(f'{r:.0%}' for r in INTEREST_SENSITIVITY)}")
     return True
 
 
@@ -75,3 +111,6 @@ if __name__ == "__main__":
     print("A2 policy grid:")
     check_policy_grid()
     print("A2 policy grid: PASS")
+    print("A3 interest:")
+    check_interest()
+    print("A3 interest: PASS")

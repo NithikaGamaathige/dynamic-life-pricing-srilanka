@@ -67,3 +67,28 @@ inside (0, 1), and each value equals the surface entry at (age x + k, year 2019 
 years 2–8, female years 4–8) before rising, because young-adult improvement outpaces
 ageing (provenance §12.10). Policies entering at age 30+ have q rising every year.
 Relevant to C4 and D3.
+## 3 · Interest rate (A3) — PENDING SUPERVISOR APPROVAL
+
+| Item | Definition |
+|---|---|
+| Rate | Flat annual effective rate i, deterministic; v = 1/(1+i), d = i/(1+i) |
+| Central | i = 9% |
+| Sensitivities | i = 6% and 12% (α = 0.6, adopted basis only) |
+| Evidence | Mean end-year 364-day T-bill yield 2010–2018 = 8.94% (range 6.01–11.69%), from `data/raw/cbsl/cbsl_macro_annual_2000_2023.csv` |
+
+**Why flat and deterministic.** Holding interest fixed isolates the mortality channel, which
+is the subject of the study and of the Static-Failure Proposition (it shocks q, not i).
+Whether the RL environment later uses a stochastic rate is a separate decision.
+
+**Why this evidence window.** 2010–2018 matches the peacetime window used for drift and σ and
+ends at the basis jump-off, so no information after the 1 January 2019 issue date enters the
+pricing rate. The 2022 crisis value (29.27%) is excluded by construction.
+
+**Why 9%.** The static premium is a net, best-estimate premium with no margins (§4). A
+pricing rate below the expected yield would be a hidden margin that partly pre-funds the
+shock and biases the comparison toward the static insurer. The central rate is therefore
+the 2010–2018 mean T-bill yield (8.94%), rounded to 9%. The sensitivities (6%, 12%) span
+the window's observed range (6.01–11.69%).
+
+**Rule carried to the environment.** The RL environment must credit the same rate i on the
+insurer's fund, so that the expected loss under the basis is exactly zero.

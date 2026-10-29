@@ -543,4 +543,8 @@ from it). Values are Both / Male / Female unless stated.
 
 - A1 product: n-year level-premium term assurance, S = 1 (reported per LKR 1,000), annual
   premiums in advance, benefit at end of year of death, no lapses/expenses/select period,
-  issue 1 January (policy year k = calendar year issue+k). Protocol §1.
+  issue 1 January (policy year k = calendar year issue+k). Protocol §1.- A3 interest: flat deterministic i = 9% (pending supervisor approval), sensitivities 6%, 12%
+  (α = 0.6, adopted). Evidence: mean 364-day T-bill 2010–2018 = 8.94% (end-year, CBSL), range
+  6.01–11.69%; window ends at the 2018 jump-off; 2022 crisis value excluded. Best estimate,
+  no prudence margin (consistent with net premium, §4). Environment must credit the same i.
+  Protocol §3.
