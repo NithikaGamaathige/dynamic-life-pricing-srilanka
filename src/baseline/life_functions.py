@@ -9,6 +9,7 @@ applied only through assumptions.insured_q. Protocol: docs/static_baseline_proto
     A1 = term_assurance_apv(q, 0.09)   # EPV of 1 paid at end of year of death within n years
     ad = annuity_due_apv(q, 0.09)      # EPV of 1 a year in advance while alive, n years
     P = net_premium(q, 0.09)           # S * A1 / ad
+    E = expected_loss(q, 0.09, P)      # S * A1 - P * ad  (= 0 at the net premium)
 """
 
 import sys
@@ -226,6 +227,30 @@ def check_b4_b6():
     print(f"  headline {sex} {x}/{n}: A1 = {r['A1']:.6f}, a_due = {r['a_due']:.6f}, "
           f"P = {r['P']:.7f} (= {r['P_per_1000']:.3f} per {A.REPORT_PER})")
     return True
+
+
+# ---------------------------------------------------------------- B8: loss at issue
+def expected_loss(q, i, P, S=A.SUM_ASSURED):
+    """Expected present value of the insurer's loss at issue for premium P:
+    E[L0] = S * A1 - P * a_due. Zero at the net premium (B8); with a FIXED premium and shocked
+    mortality this is L(theta) in the Static-Failure Proposition (Stage E)."""
+    return S * term_assurance_apv(q, i) - P * annuity_due_apv(q, i)
+
+
+def loss_distribution(q, i, P, S=A.SUM_ASSURED):
+    """Every possible outcome of the loss at issue L0 and its probability.
+    Death in policy year K (K = 0..n-1), probability kpx * q_K:
+        L0 = S v^(K+1) - P * (1 + v + ... + v^K)      (K + 1 premiums paid)
+    Survival to the end of the term, probability npx:
+        L0 = - P * (1 + v + ... + v^(n-1))            (n premiums, no benefit)
+    Returns (values, probabilities), each of length n + 1."""
+    q = np.asarray(q, dtype=float)
+    n, v, p = len(q), _v(i), survival(q)
+    annuity_certain = np.cumsum(v ** np.arange(n))           # a_due certain for 1..n payments
+    K = np.arange(n)
+    values = np.append(S * v ** (K + 1) - P * annuity_certain, -P * annuity_certain[-1])
+    probs = np.append(p[:-1] * q, p[-1])
+    return values, probs
 
 
 if __name__ == "__main__":

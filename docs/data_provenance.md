@@ -582,3 +582,6 @@ from it). Values are Both / Male / Female unless stated.
 - B7 engine test suite: `src/baseline/check_life_functions.py` — hand example in exact
   fractions, constant-mortality closed form (P = qv), endowment identity (240 real-basis
   cases, max gap 1.9e-15), zero-interest reduction; reruns B2–B6. Protocol §9.
+- B8 equivalence: `expected_loss` and `loss_distribution` added to life_functions.py;
+  E[L0] = 0 by formula and by the full loss distribution on 240 real-basis cases (max
+  5.6e-17); E[L0] at m·P = (1 − m)·P·ä. Stage B complete. Protocol §9.

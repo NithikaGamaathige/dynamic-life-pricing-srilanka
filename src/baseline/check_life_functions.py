@@ -1,5 +1,5 @@
 """
-B7 -- closed-form and identity checks for the Phase 2 life-function engine.
+B7-B8 -- closed-form, identity and equivalence checks for the Phase 2 life-function engine.
 The repo has no test suite (CLAUDE.md), so this script is the engine's test suite:
 run it after ANY change to life_functions.py. It prints PASS or stops at the first failure.
 
@@ -97,6 +97,44 @@ def check_zero_interest():
     print(f"  zero interest: A1 = 1 - npx and a_due = sum kpx, {n_checked} real-basis cases")
 
 
+def check_equivalence():
+    """B8: the equivalence principle on the real basis, checked two independent ways for
+    every sex, basis, alpha, policy and rate: (1) S*A1 - P*a_due = 0; (2) the mean of the full
+    loss distribution (every death year plus survival, probabilities summing to 1) = 0.
+    Also: charging m*P gives E[L0] = (1 - m) * P * a_due exactly -- so a premium multiplier
+    above 1 is an expected gain and below 1 an expected loss (the meaning of the RL action)."""
+    tol = A.EQUIVALENCE_TOL
+    worst, n_checked = 0.0, 0
+    for sex in A.SEXES:
+        for basis in A.BASES:
+            for x, n in A.POLICY_GRID:
+                for a in A.ALPHAS + [A.ALPHA_REFERENCE]:
+                    q = L.insured_cohort_q(sex, basis, x, n, a)
+                    for i in RATES:
+                        tag = f"{sex} {basis} {x}/{n} a={a} i={i:.0%}"
+                        P, ad = L.net_premium(q, i), L.annuity_due_apv(q, i)
+                        e1 = L.expected_loss(q, i, P)
+                        vals, probs = L.loss_distribution(q, i, P)
+                        assert len(vals) == n + 1 and abs(probs.sum() - 1) < 1e-14, f"{tag}: probabilities must sum to 1"
+                        e2 = float(np.sum(vals * probs))
+                        assert abs(e1) < tol, f"{tag}: S*A1 - P*a_due = {e1:.1e} (not 0)"
+                        assert abs(e2) < tol, f"{tag}: mean of loss distribution = {e2:.1e} (not 0)"
+                        for m in (0.8, 1.2):
+                            em = L.expected_loss(q, i, m * P)
+                            assert abs(em - (1 - m) * P * ad) < 1e-14, f"{tag}: E[L0] at {m}P != (1-m) P a_due"
+                        worst, n_checked = max(worst, abs(e1), abs(e2)), n_checked + 1
+    print(f"  equivalence principle: {n_checked} real-basis cases, E[L0] = 0 by formula and by the full "
+          f"loss distribution (max |E[L0]| {worst:.1e} < {tol:g})")
+    print("  premium multiplier m: E[L0] = (1 - m) P a_due -- m = 1.2 is an expected gain, m = 0.8 a loss")
+
+    sex, x, n = A.HEADLINE
+    q = L.insured_cohort_q(sex, A.BASIS_HEADLINE, x, n, A.ALPHA_HEADLINE)
+    P = L.net_premium(q, A.INTEREST_CENTRAL)
+    vals, probs = L.loss_distribution(q, A.INTEREST_CENTRAL, P)
+    print(f"  headline {sex} {x}/{n}: loss if death in year 0 = {vals[0]:+.4f}, in year {n - 1} = "
+          f"{vals[n - 1]:+.4f}, if survives = {vals[-1]:+.4f}; P(loss > 0) = {probs[vals > 0].sum():.4f}")
+
+
 if __name__ == "__main__":
     print("B7 closed-form and identity checks:")
     check_hand_example()
@@ -104,8 +142,11 @@ if __name__ == "__main__":
     check_endowment_identity()
     check_zero_interest()
     print("B7 closed-form and identity checks: PASS")
+    print("B8 equivalence principle:")
+    check_equivalence()
+    print("B8 equivalence principle: PASS")
     print("Earlier engine checks (B2-B6), rerun so this script covers the whole engine:")
     L.check_b2()
     L.check_b3()
     L.check_b4_b6()
-    print("ALL ENGINE CHECKS (B2-B7): PASS")
+    print("ALL ENGINE CHECKS (B2-B8): PASS")

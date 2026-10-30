@@ -282,3 +282,14 @@ not depend on the Sri Lankan basis: (1) a 2-year hand example in exact fractions
 gap 1.9e-15); (4) at i = 0, A¹ = 1 − ₙpₓ and ä = Σ ₖpₓ (80 cases). The script then reruns
 the B2–B6 checks. Discounting the premium annuity with v^(k+1) instead of v^k is caught by
 checks 1–3 (tested).
+
+**B8 — equivalence principle (`expected_loss`, `loss_distribution` in `life_functions.py`;
+check in `check_life_functions.py`).** E[L₀] = S·A¹ − P·ä = 0 at the net premium, checked two
+independent ways on 240 real-basis cases: by the formula, and as the mean of the full loss
+distribution (death in year K with probability ₖpₓ·q_K, K + 1 premiums paid; survival with
+probability ₙpₓ; probabilities sum to 1). Max |E[L₀]| = 5.6e-17 (< 1e-12). Charging m·P gives
+E[L₀] = (1 − m)·P·ä exactly, so the RL action m = 1 is the fair premium. The check fails if
+the premium for the year of death is omitted (tested). Headline Male 40/20: loss +0.9151 on
+death in year 0, +0.1557 in year 19, −0.0228 on survival; P(loss > 0) = 0.0605, equal to the
+probability of death within the term (B3), as stated in §4. `expected_loss` with a fixed P
+and shocked q is L(θ) for Stage E; `loss_distribution` feeds the variance in Stage F.
