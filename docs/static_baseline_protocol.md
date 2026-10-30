@@ -246,3 +246,12 @@ that case. `basis_sha256(sex)` fingerprints the basis file so every output can r
 basis produced it (C7). Check: identical to Phase 1 `load_basis` / `cohort_q` for both sexes,
 both bases and all 10 grid policies (20 diagonals). Further Phase 2 files are created at the
 step that first uses them, not as empty placeholders.
+
+**B2 — insured cohort mortality (`src/baseline/life_functions.py`).**
+`insured_cohort_q(sex, basis, x, n, alpha)` returns q_k = α · q_pop(x + k, 2019 + k) for
+k = 0, …, n − 1, combining the B1 loader (diagonal) with `insured_q` (α, §5). Check: 80
+vectors (2 sexes × 2 bases × α ∈ {0.5, 0.6, 0.7, 1.0} × 5 policies) equal α × the surface
+entries read independently from the .npz by age and year label; α = 1 returns population q
+exactly. The check fails if the 2019 column is read instead of the diagonal (tested).
+Headline (Male 40/20, adopted, α = 0.6): q₀ = 0.00144 at age 40 in 2019, q₁₉ = 0.00611 at
+age 59 in 2038.

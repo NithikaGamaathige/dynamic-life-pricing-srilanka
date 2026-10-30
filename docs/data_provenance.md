@@ -570,3 +570,6 @@ from it). Values are Both / Male / Female unless stated.
   (NumPy only); exact match to Phase 1 load_basis/cohort_q on all 20 grid diagonals (both
   sexes, both bases); errors instead of truncating off-surface policies; SHA-256 of each basis
   file available for output records. Protocol §9.
+- B2 insured cohort mortality: `insured_cohort_q` in `src/baseline/life_functions.py`;
+  80 vectors checked against an independent by-label read of the basis .npz; check shown to
+  catch a column-instead-of-diagonal error. Protocol §9.
