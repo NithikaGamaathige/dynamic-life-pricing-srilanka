@@ -579,3 +579,6 @@ from it). Values are Both / Male / Female unless stated.
 - B4–B6 APVs and net premium: `term_assurance_apv`, `annuity_due_apv`, `net_premium`,
   `price_policy` in `src/baseline/life_functions.py`; vector = independent loop on 240
   combinations; headline P = 2.288 per 1,000 (Male 40/20, adopted, α 0.6, i 9%). Protocol §9.
+- B7 engine test suite: `src/baseline/check_life_functions.py` — hand example in exact
+  fractions, constant-mortality closed form (P = qv), endowment identity (240 real-basis
+  cases, max gap 1.9e-15), zero-interest reduction; reruns B2–B6. Protocol §9.

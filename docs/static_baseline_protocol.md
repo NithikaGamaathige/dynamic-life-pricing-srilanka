@@ -273,3 +273,12 @@ loop to < 1e-14; 0 < A¹ < 1 − ₙpₓ; 1 < ä < n; P > 0; a higher i lowers A
 fails if the benefit is discounted with v^k instead of v^(k+1) (tested). Headline (Male
 40/20, adopted, α = 0.6, i = 9%): A¹ = 0.022446, ä = 9.809052, P = 2.288 per 1,000 sum
 assured — matching an independent prototype computed before the engine was written.
+
+**B7 — closed-form and identity checks (`src/baseline/check_life_functions.py`).** The
+engine's test suite; rerun after any change to `life_functions.py`. Four exact checks that do
+not depend on the Sri Lankan basis: (1) a 2-year hand example in exact fractions
+(A¹ = 29/121, ä = 20/11, P = 29/220); (2) constant mortality gives P = q·v exactly
+(64 cases); (3) endowment identity A¹ + vⁿ·ₙpₓ = 1 − d·ä on the real basis (240 cases, max
+gap 1.9e-15); (4) at i = 0, A¹ = 1 − ₙpₓ and ä = Σ ₖpₓ (80 cases). The script then reruns
+the B2–B6 checks. Discounting the premium annuity with v^(k+1) instead of v^k is caught by
+checks 1–3 (tested).
