@@ -255,3 +255,11 @@ entries read independently from the .npz by age and year label; α = 1 returns p
 exactly. The check fails if the 2019 column is read instead of the diagonal (tested).
 Headline (Male 40/20, adopted, α = 0.6): q₀ = 0.00144 at age 40 in 2019, q₁₉ = 0.00611 at
 age 59 in 2038.
+
+**B3 — survival (`survival(q)` in `life_functions.py`).** Returns ₖpₓ for k = 0, …, n
+(n + 1 values): ₀pₓ = 1, ₖ₊₁pₓ = ₖpₓ(1 − q_k). Check: for all 80 combinations the vector
+starts at 1, has n + 1 values, strictly decreases and has ratio 1 − q_k; with α = 1 on the
+adopted basis, 1 − ₙpₓ reproduces Phase 1's `qx_cohort_examples_<sex>.csv` (cohort and 2019
+period column) for 20/30, 40/20 and 60/10, both sexes, to < 1e-12 (observed 1.8e-15). The
+check fails if p[0] = 1 is omitted or the last year is dropped (tested). Headline (Male
+40/20, adopted, α = 0.6): ₂₀p₄₀ = 0.93948, probability of death in term 0.06052.

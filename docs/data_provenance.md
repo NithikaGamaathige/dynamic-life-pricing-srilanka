@@ -573,3 +573,6 @@ from it). Values are Both / Male / Female unless stated.
 - B2 insured cohort mortality: `insured_cohort_q` in `src/baseline/life_functions.py`;
   80 vectors checked against an independent by-label read of the basis .npz; check shown to
   catch a column-instead-of-diagonal error. Protocol §9.
+- B3 survival: `survival(q)` in `src/baseline/life_functions.py`; with α = 1 reproduces Phase 1
+  qx_cohort_examples (cohort and 2019 period) for 6 policies to 1.8e-15; catches off-by-one
+  errors (tested). Protocol §9.
