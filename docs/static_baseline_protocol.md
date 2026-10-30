@@ -182,3 +182,12 @@ mortality paths.
 **Checks.** The two surfaces must share the 2018 jump-off and must not be identical (a guard
 against loading the same basis twice). The check stops if the bases differ by more than 10%
 in q on any policy diagonal.
+
+**Open issue — central path vs expected mortality.** Premiums are priced on the central
+k path. When k is random, expected q exceeds q at the central path by about
+exp(½·b(x)²·Var(k)) (Jensen). On the adopted basis this is ≤ 1% on the grid; on the male
+sensitivity basis (σ = 1.52) it reaches 20% late in the 20/30 policy (2.8% for 40/20).
+If the environment simulates random k paths, the static premium must be priced on the same
+mortality expectation the simulation generates (same rule as interest, §3); otherwise the
+static insurer shows losses with no shock. To be decided before the environment phase; the
+grid in C1 will report both central-path and expected-q premiums for the sensitivity basis.
