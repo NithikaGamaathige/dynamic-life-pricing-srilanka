@@ -566,3 +566,7 @@ from it). Values are Both / Male / Female unless stated.
 - Supervisor review (30 Oct 2026): Prof. Perera approved Stage A decisions A1–A6, including
   i = 9%, on condition that each is defensible. No values changed; protocol §3 no longer
   pending; open issue #1 resolved. α range evidence (open issue #2) still to be sought.
+- B1 mortality input: `src/baseline/mortality_input.py` reads the Phase 1 basis .npz directly
+  (NumPy only); exact match to Phase 1 load_basis/cohort_q on all 20 grid diagonals (both
+  sexes, both bases); errors instead of truncating off-surface policies; SHA-256 of each basis
+  file available for output records. Protocol §9.

@@ -234,3 +234,15 @@ the α range (open issue #2); the evidence search there remains open.
 5. **Reserves on a new basis.** The static insurer reserves on the basis locked in at issue, not a basis re-read at the valuation date.
 6. **Information after 2018.** No mortality, interest or other data from 2019 onward enters the pricing basis.
 7. **Changing an assumption after seeing a result** without an entry in the Amendments list.
+
+## 9 · Implementation notes (Stage B)
+
+**B1 — mortality input (`src/baseline/mortality_input.py`).** The only way Phase 2 reads the
+Phase 1 basis. It loads `models/lee_carter_basis_<sex>.npz` directly with NumPy (no
+statsmodels or pandas, so scripts start quickly) and never refits anything.
+`cohort_q(S, age, year, n)` returns exactly n values along the cohort diagonal and raises an
+error if a policy runs off the surface; Phase 1's `cohort_q` silently returns fewer values in
+that case. `basis_sha256(sex)` fingerprints the basis file so every output can record which
+basis produced it (C7). Check: identical to Phase 1 `load_basis` / `cohort_q` for both sexes,
+both bases and all 10 grid policies (20 diagonals). Further Phase 2 files are created at the
+step that first uses them, not as empty placeholders.
