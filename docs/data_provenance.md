@@ -563,3 +563,6 @@ from it). Values are Both / Male / Female unless stated.
 - A7 protocol locked: Stage A decisions (A1–A6) summarised in protocol §7, failure modes in §8,
   committed before any premium or reserve existed; git tag `phase2-protocol-locked`. Later
   changes go in the protocol's Amendments list with date and reason.
+- Supervisor review (30 Oct 2026): Prof. Perera approved Stage A decisions A1–A6, including
+  i = 9%, on condition that each is defensible. No values changed; protocol §3 no longer
+  pending; open issue #1 resolved. α range evidence (open issue #2) still to be sought.

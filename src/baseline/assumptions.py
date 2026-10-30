@@ -29,7 +29,7 @@ MAX_MATURITY_AGE = 70                                               # every poli
 CLOSURE_START_AGE = 100                                             # Kannisto tail starts here (basis meta)
 
 # ---------------------------------------------------------------- A3: interest (protocol section 3)
-INTEREST_CENTRAL = 0.09                 # best estimate: 2010-2018 T-bill mean, rounded (pending approval)
+INTEREST_CENTRAL = 0.09                 # best estimate: 2010-2018 T-bill mean, rounded (supervisor-approved 30 Oct 2026)
 INTEREST_SENSITIVITY = [0.06, 0.12]     # about the window's min and max; alpha = 0.6, adopted basis only
 TBILL_EVIDENCE_YEARS = (2010, 2018)     # peacetime window, ends at the basis jump-off
 MACRO_PATH = Path("data/raw/cbsl/cbsl_macro_annual_2000_2023.csv")

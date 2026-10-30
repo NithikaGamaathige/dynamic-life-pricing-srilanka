@@ -67,7 +67,8 @@ inside (0, 1), and each value equals the surface entry at (age x + k, year 2019 
 years 2–8, female years 4–8) before rising, because young-adult improvement outpaces
 ageing (provenance §12.10). Policies entering at age 30+ have q rising every year.
 Relevant to C4 and D3.
-## 3 · Interest rate (A3) — PENDING SUPERVISOR APPROVAL
+
+## 3 · Interest rate (A3)
 
 | Item | Definition |
 |---|---|
@@ -211,12 +212,16 @@ amendment with its date, reason and the commit that made it; earlier text is kep
 
 | # | Issue | Settle at |
 |---|---|---|
-| 1 | Central interest rate 9% — supervisor approval | Before C1 |
+| 1 | Central interest rate 9% — supervisor approval | **Resolved 30 Oct 2026** (see Supervisor review) |
 | 2 | α range 0.5–0.7 has no external source — look for UK assured-lives comparisons or practitioner evidence | Before Phase 3 training |
 | 3 | Central-path vs expected-q premium on the sensitivity basis (§6) | Before the environment phase |
 | 4 | Negative reserves at young entry ages: floor rule for the environment's liability | D3 |
 | 5 | Starting capital and portfolio size | Stage F, decided in the environment phase |
 | 6 | Method for the young-age improvement sensitivity | C4 |
+
+**Supervisor review.** 30 October 2026 — Prof. Perera approved the Stage A decisions (A1–A6),
+on condition that each can be defended. No values changed. The least-supported decision is
+the α range (open issue #2); the evidence search there remains open.
 
 **Amendments.** None yet.
 
