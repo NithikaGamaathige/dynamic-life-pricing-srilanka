@@ -41,12 +41,34 @@ PROFIT_LOADING = 0.0         # no profit loading
 CONTINGENCY_MARGIN = 0.0     # no risk / contingency margin
 EQUIVALENCE_TOL = 1e-12      # |EPV(benefits) - EPV(premiums)| must be below this (checked in B8)
 
-# A5 (alpha), A6 (bases) are added in later steps.
+# ---------------------------------------------------------------- A5: insured lives (protocol section 5)
+ALPHA_SCALES = "q"           # q_ins = alpha * q_pop (not the force of mortality)
+ALPHAS = [0.5, 0.6, 0.7]     # assumed range: used for pricing, PPO training and stress tests
+ALPHA_HEADLINE = 0.6         # middle of the range
+ALPHA_REFERENCE = 1.0        # population mortality as-is: Phase 2 tables only, no PPO agent
+# Same alpha for all ages and durations, and for pricing and simulated experience.
+# q = 1 at the terminal age (110) is kept unscaled so the table still closes.
+
+# A6 (bases) is added in a later step.
 
 
 def discount(i):
     """Return (v, d) for a flat annual effective rate i."""
     return 1.0 / (1.0 + i), i / (1.0 + i)
+
+
+def insured_q(q_pop, alpha):
+    """Insured-lives mortality: alpha * population q, applied uniformly.
+    The ONLY place in the project where alpha is applied. Rates equal to 1
+    (the terminal-age closure) are kept at 1. Loads no data."""
+    q_pop = np.asarray(q_pop, dtype=float)
+    if not 0 < alpha <= 1:
+        raise ValueError(f"alpha must be in (0, 1], got {alpha}")
+    if not ((q_pop > 0) & (q_pop <= 1)).all():
+        raise ValueError("population q must be in (0, 1]")
+    q_ins = alpha * q_pop
+    q_ins[q_pop >= 1.0] = 1.0
+    return q_ins
 
 
 def check_assumptions():
@@ -126,6 +148,50 @@ def check_premium_basis():
     return True
 
 
+def check_alpha():
+    """A5 check: alpha values valid; scaling keeps q in (0, 1], never raises q, keeps the
+    closure at 1; shock and alpha commute (theta*alpha*q); q- vs force-scaling difference."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "mortality"))
+    from basis import load_basis, cohort_q
+
+    assert ALPHA_SCALES == "q", "alpha must scale q (protocol section 5)"
+    assert all(0 < a < 1 for a in ALPHAS), "training alphas must be in (0, 1)"
+    assert ALPHA_HEADLINE in ALPHAS, "headline alpha must be one of ALPHAS"
+    assert ALPHA_REFERENCE == 1.0 and ALPHA_REFERENCE not in ALPHAS, "reference alpha is 1.0, separate"
+    for bad in (0.0, -0.1, 1.2):
+        try:
+            insured_q([0.01], bad)
+            raise AssertionError(f"alpha = {bad} was not rejected")
+        except ValueError:
+            pass
+
+    max_diff = 0.0
+    for sex in SEXES:
+        for basis in ("adopted", "sensitivity"):
+            B = load_basis(sex, basis)
+            col = B["Q"][ISSUE_YEAR].to_numpy()           # full 2019 column, ages 0-110
+            assert col[-1] == 1.0, "surface must close with q(110) = 1"
+            assert np.array_equal(insured_q(col, ALPHA_REFERENCE), col), "alpha = 1 must change nothing"
+            for a in ALPHAS:
+                qi = insured_q(col, a)
+                assert ((qi > 0) & (qi <= 1)).all(), f"{sex} {basis} alpha {a}: q outside (0, 1]"
+                assert (qi[:-1] < col[:-1]).all(), f"{sex} {basis} alpha {a}: scaling did not lower q"
+                assert qi[-1] == 1.0, f"{sex} {basis} alpha {a}: closure q(110) not kept at 1"
+                for x, n in POLICY_GRID:
+                    q = np.asarray(cohort_q(B, x, ISSUE_YEAR, n))
+                    theta = 1.2
+                    assert np.allclose(theta * insured_q(q, a), insured_q(theta * q, a), rtol=1e-14), \
+                        "shock and alpha must commute"
+                    force = 1 - (1 - q) ** a                    # alternative: scale the force
+                    max_diff = max(max_diff, (force / insured_q(q, a) - 1).max())
+    assert max_diff < 0.01, f"q- vs force-scaling differ by {max_diff:.2%} (> 1%): revisit decision 1"
+    print(f"  alphas {ALPHAS} (headline {ALPHA_HEADLINE}); reference {ALPHA_REFERENCE} (tables only)")
+    print("  checks: q in (0,1], alpha*q < q, q(110) = 1 kept, alpha = 1 unchanged, bad alpha rejected,")
+    print("          theta*alpha*q order-free -- both bases, both sexes")
+    print(f"  q- vs force-scaling on the policy grid: max relative difference {max_diff:.2%}")
+    return True
+
+
 if __name__ == "__main__":
     check_assumptions()
     print("A1 product assumptions: PASS")
@@ -139,3 +205,6 @@ if __name__ == "__main__":
     print("A4 premium basis:")
     check_premium_basis()
     print("A4 premium basis: PASS")
+    print("A5 insured lives (alpha):")
+    check_alpha()
+    print("A5 insured lives (alpha): PASS")

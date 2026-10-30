@@ -552,3 +552,7 @@ from it). Values are Both / Male / Female unless stated.
   contingency loading; no hidden margin in mortality (shock-naive) or interest (best estimate).
   Expected loss under the basis = 0; large-portfolio loss in about half of no-shock outcomes,
   so capital is set from the Stage F loss variance. Protocol §4.
+- A5 insured lives: q_ins = α·q_pop, uniform by age and duration, same α for pricing and
+  experience; q(110) = 1 kept. α ∈ {0.5, 0.6, 0.7} is an assumed range (no Sri Lankan
+  assured-lives data), headline 0.6; α = 1.0 reference row in Phase 2 tables only.
+  q- vs force-scaling differ by at most 0.76% on the policy grid. Protocol §5.

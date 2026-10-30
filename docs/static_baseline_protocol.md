@@ -116,3 +116,43 @@ environment phase.
 
 **Limitation.** Market premiums in Sri Lanka are gross (expenses, commission, profit). These
 net premiums are a modelling benchmark and are not compared with market rates.
+
+## 5 · Insured-lives mortality (A5)
+
+| Item | Definition |
+|---|---|
+| Rule | q_ins(x, t) = α · q_pop(x, t), applied to the cohort vector; q = 1 at age 110 kept unscaled |
+| Values | α ∈ {0.5, 0.6, 0.7} (pricing, PPO training, stress tests); headline α = 0.6 |
+| Reference | α = 1.0 (population mortality as-is), Phase 2 tables only — no PPO agent |
+| Scope | One α for all ages and durations; the same α for pricing and simulated experience |
+| Code | `insured_q(q_pop, alpha)` in `src/baseline/assumptions.py` — the only place α is applied |
+
+**Why α < 1.** Insured lives have lower mortality than the general population (underwriting,
+higher incomes, fewer smokers). There is no Sri Lankan assured-lives table (IRCSL began one in
+2026), so the ratio cannot be estimated.
+
+**Why 0.5–0.7.** This is an assumed range in the absence of Sri Lankan assured-lives data, not
+an estimate. It is treated as a sensitivity, not a calibration. α = 1.0 is reported as a
+reference because it needs no assumption and is the upper bound.
+
+**Decision 1 — scale q, not the force of mortality.** Scaling the force gives
+q_ins = 1 − (1 − q)^α. On the policy grid the two differ by at most 0.76% (oldest ages), so the
+choice does not affect results. Scaling q matches the research plan and keeps shocks
+multiplicative: shocked insured mortality is θ·α·q, and the order of θ and α does not matter.
+
+**Decision 2 — one α for all ages and durations.** Real insured mortality has a select period
+and an insured/population ratio that varies with age. Neither can be calibrated without
+assured-lives data, so a uniform α is used and the limitation is stated.
+
+**Decision 3 — same α for pricing and experience.** The only error the static insurer faces is
+the mortality shock θ, which is the research question. Mis-estimating the insured level
+(pricing at one α, experiencing another) is a different question, left as future work.
+
+**What α does and does not change.** α scales the level of mortality, not the relative shock:
+a 20% shock is 20% at every α, and the sign of the static loss does not depend on α. α changes
+premium levels (roughly proportional) and the size of claim noise relative to the shock
+(lower α means fewer deaths and relatively more noise). This is why three values are tested.
+
+**Limitations.** No select effect; constant insured/population ratio by age; a constant α
+implies insured mortality improves at the population rate, which need not hold (Browne 2015
+found Australian insured-lives mortality improved less than population mortality, 1996–2006).
