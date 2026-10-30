@@ -49,7 +49,11 @@ ALPHA_REFERENCE = 1.0        # population mortality as-is: Phase 2 tables only, 
 # Same alpha for all ages and durations, and for pricing and simulated experience.
 # q = 1 at the terminal age (110) is kept unscaled so the table still closes.
 
-# A6 (bases) is added in a later step.
+# ---------------------------------------------------------------- A6: mortality bases (protocol section 6)
+BASES = ["adopted", "sensitivity"]   # adopted: drift/sigma from 2010-2018; sensitivity: full window 2001-2018
+BASIS_HEADLINE = "adopted"
+BASIS_Q_GUARD = 0.10         # if the two bases differ by more than 10% in q on the grid, stop and investigate
+# Static premiums use each basis's CENTRAL k path only; sigma matters for the simulation (Phase 3+).
 
 
 def discount(i):
@@ -167,7 +171,7 @@ def check_alpha():
 
     max_diff = 0.0
     for sex in SEXES:
-        for basis in ("adopted", "sensitivity"):
+        for basis in BASES:
             B = load_basis(sex, basis)
             col = B["Q"][ISSUE_YEAR].to_numpy()           # full 2019 column, ages 0-110
             assert col[-1] == 1.0, "surface must close with q(110) = 1"
@@ -192,6 +196,38 @@ def check_alpha():
     return True
 
 
+def check_bases():
+    """A6 check: both bases load, share the same layout and 2018 jump-off, differ only in the
+    forecast, and give close central q along every policy diagonal."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "mortality"))
+    from basis import load_basis, cohort_q
+
+    assert BASES == ["adopted", "sensitivity"] and BASIS_HEADLINE in BASES, "bases must be adopted + sensitivity"
+    for sex in SEXES:
+        A, S = load_basis(sex, "adopted"), load_basis(sex, "sensitivity")
+        assert A["basis"] == "adopted" and S["basis"] == "sensitivity", "load_basis returned the wrong basis"
+        assert A["Q"].shape == S["Q"].shape, f"{sex}: surfaces differ in shape"
+        assert np.array_equal(A["Q"].index, S["Q"].index) and np.array_equal(A["Q"].columns, S["Q"].columns), \
+            f"{sex}: surfaces differ in ages or years"
+        assert np.array_equal(A["Q"][ISSUE_YEAR - 1].to_numpy(), S["Q"][ISSUE_YEAR - 1].to_numpy()), \
+            f"{sex}: bases must share the 2018 jump-off rates"
+        assert not np.array_equal(A["Q"].to_numpy(), S["Q"].to_numpy()), \
+            f"{sex}: adopted and sensitivity surfaces are identical -- wrong basis loaded"
+        print(f"  {sex}: drift adopted {float(A['drift_adopted']):.4f} / sensitivity {float(A['drift_sensitivity']):.4f};"
+              f" sigma adopted {float(A['sigma_adopted']):.3f} / sensitivity {float(A['sigma_sensitivity']):.3f}")
+        worst = 0.0
+        for x, n in POLICY_GRID:
+            qa = np.asarray(cohort_q(A, x, ISSUE_YEAR, n))
+            qs = np.asarray(cohort_q(S, x, ISSUE_YEAR, n))
+            d = float(np.abs(qs / qa - 1).max())
+            assert d < BASIS_Q_GUARD, f"{sex} {x}/{n}: bases differ by {d:.1%} in q (> {BASIS_Q_GUARD:.0%})"
+            worst = max(worst, d)
+            print(f"    {x}/{n}: max |q_sensitivity / q_adopted - 1| = {d:.2%}")
+        print(f"    {sex} worst case on the grid: {worst:.2%}")
+    print("  note: premiums use the central path of each basis; sigma affects only the simulation")
+    return True
+
+
 if __name__ == "__main__":
     check_assumptions()
     print("A1 product assumptions: PASS")
@@ -208,3 +244,6 @@ if __name__ == "__main__":
     print("A5 insured lives (alpha):")
     check_alpha()
     print("A5 insured lives (alpha): PASS")
+    print("A6 mortality bases:")
+    check_bases()
+    print("A6 mortality bases: PASS")

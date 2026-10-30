@@ -556,3 +556,7 @@ from it). Values are Both / Male / Female unless stated.
   experience; q(110) = 1 kept. α ∈ {0.5, 0.6, 0.7} is an assumed range (no Sri Lankan
   assured-lives data), headline 0.6; α = 1.0 reference row in Phase 2 tables only.
   q- vs force-scaling differ by at most 0.76% on the policy grid. Protocol §5.
+- A6 bases: all headline results on both mortality bases, adopted (drift/σ 2010–2018) as
+  headline and sensitivity (full window 2001–2018). Same 2018 jump-off; central q differs by
+  at most 1.1% (M) / 4.8% (F) on the policy grid. σ differs (M 0.30 vs 1.52) but affects only
+  the simulation. Interest and young-age sensitivities on the adopted basis only. Protocol §6.

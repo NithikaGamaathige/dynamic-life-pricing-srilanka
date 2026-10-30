@@ -156,3 +156,29 @@ premium levels (roughly proportional) and the size of claim noise relative to th
 **Limitations.** No select effect; constant insured/population ratio by age; a constant α
 implies insured mortality improves at the population rate, which need not hold (Browne 2015
 found Australian insured-lives mortality improved less than population mortality, 1996–2006).
+
+## 6 · Mortality bases (A6)
+
+| Item | Definition |
+|---|---|
+| Adopted basis | Drift and σ of k(t) from peacetime 2010–2018 (headline) |
+| Sensitivity basis | Drift and σ from the full window 2001–2018 with 2004/2009 dummies |
+| Rule | Every headline premium and reserve is computed on both bases |
+| Scope of sensitivities | Interest (§3) and the young-age improvement test (C4) run on the adopted basis only |
+
+**Why both.** The Phase 1 walk-forward (provenance §12.12) showed that σ estimated from only
+five peacetime changes was too narrow for females, so all results are reported under both
+bases. Showing both costs little and answers the examiner question in advance.
+
+**Evidence (A6 run).** Both bases start from the same actual 2018 rates. Along the policy
+diagonals the central q differs by at most 1.1% (male) and 4.8% (female; largest at entry age
+20, falling to 1.2% at age 60). The static premium therefore depends very little on the basis.
+
+**What differs materially: σ.** Male σ is 0.30 (adopted) against 1.52 (sensitivity), the
+latter inflated by the war-era years (provenance §12.5). Static premiums use only the central
+path, so this does not affect Phase 2; it will matter when the environment draws random
+mortality paths.
+
+**Checks.** The two surfaces must share the 2018 jump-off and must not be identical (a guard
+against loading the same basis twice). The check stops if the bases differ by more than 10%
+in q on any policy diagonal.
