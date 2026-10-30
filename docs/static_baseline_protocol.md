@@ -191,3 +191,41 @@ If the environment simulates random k paths, the static premium must be priced o
 mortality expectation the simulation generates (same rule as interest, §3); otherwise the
 static insurer shows losses with no shock. To be decided before the environment phase; the
 grid in C1 will report both central-path and expected-q premiums for the sensitivity basis.
+
+## 7 · Decision summary and status (A7)
+
+**Status:** Stage A decisions locked on 30 October 2026, before any premium or reserve was
+computed (git tag `phase2-protocol-locked`). Any later change is recorded below as an
+amendment with its date, reason and the commit that made it; earlier text is kept.
+
+| Step | Decision | Check in `assumptions.py` |
+|---|---|---|
+| A1 | n-year level-premium term assurance, S = 1, premiums in advance, benefit at end of year of death, no lapses, issue 1 January | `check_assumptions` |
+| A2 | Grid (20,30), (30,20), (40,20), (50,15), (60,10), both sexes; headline Male 40/20; issue 1 Jan 2019 | `check_policy_grid` |
+| A3 | Flat i = 9% (best estimate, 2010–18 T-bill mean), sensitivities 6% and 12% | `check_interest` |
+| A4 | Net premium, no loadings or margins | `check_premium_basis` |
+| A5 | q_ins = α·q, uniform, same α for pricing and experience; α ∈ {0.5, 0.6, 0.7}, headline 0.6; α = 1.0 reference row | `check_alpha` |
+| A6 | Both bases; adopted is headline | `check_bases` |
+
+**Open issues (to settle at the stage shown).**
+
+| # | Issue | Settle at |
+|---|---|---|
+| 1 | Central interest rate 9% — supervisor approval | Before C1 |
+| 2 | α range 0.5–0.7 has no external source — look for UK assured-lives comparisons or practitioner evidence | Before Phase 3 training |
+| 3 | Central-path vs expected-q premium on the sensitivity basis (§6) | Before the environment phase |
+| 4 | Negative reserves at young entry ages: floor rule for the environment's liability | D3 |
+| 5 | Starting capital and portfolio size | Stage F, decided in the environment phase |
+| 6 | Method for the young-age improvement sensitivity | C4 |
+
+**Amendments.** None yet.
+
+## 8 · Common failure modes (check before trusting any number)
+
+1. **Columns instead of diagonals.** Pricing must read q(x + k, 2019 + k) via `cohort_q`, never the 2019 column.
+2. **Off-by-one discounting.** Benefits at end of year use v^(k+1); premiums in advance use v^k.
+3. **α applied twice, or outside `insured_q`.** α is applied in exactly one function.
+4. **Shock applied to population q.** Shocked insured mortality is θ·α·q; both multipliers must be present.
+5. **Reserves on a new basis.** The static insurer reserves on the basis locked in at issue, not a basis re-read at the valuation date.
+6. **Information after 2018.** No mortality, interest or other data from 2019 onward enters the pricing basis.
+7. **Changing an assumption after seeing a result** without an entry in the Amendments list.

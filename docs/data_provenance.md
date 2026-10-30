@@ -560,3 +560,6 @@ from it). Values are Both / Male / Female unless stated.
   headline and sensitivity (full window 2001–2018). Same 2018 jump-off; central q differs by
   at most 1.1% (M) / 4.8% (F) on the policy grid. σ differs (M 0.30 vs 1.52) but affects only
   the simulation. Interest and young-age sensitivities on the adopted basis only. Protocol §6.
+- A7 protocol locked: Stage A decisions (A1–A6) summarised in protocol §7, failure modes in §8,
+  committed before any premium or reserve existed; git tag `phase2-protocol-locked`. Later
+  changes go in the protocol's Amendments list with date and reason.
