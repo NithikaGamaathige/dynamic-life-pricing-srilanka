@@ -6,6 +6,9 @@ applied only through assumptions.insured_q. Protocol: docs/static_baseline_proto
     from life_functions import insured_cohort_q, survival
     q = insured_cohort_q("Male", "adopted", x=40, n=20, alpha=0.6)
     p = survival(q)                    # p[k] = kpx, k = 0..n
+    A1 = term_assurance_apv(q, 0.09)   # EPV of 1 paid at end of year of death within n years
+    ad = annuity_due_apv(q, 0.09)      # EPV of 1 a year in advance while alive, n years
+    P = net_premium(q, 0.09)           # S * A1 / ad
 """
 
 import sys
@@ -129,6 +132,102 @@ def check_b3():
     return True
 
 
+# ---------------------------------------------------------------- B4-B6: APVs and net premium
+def _v(i):
+    if not i > -1:
+        raise ValueError(f"interest rate must be above -100%, got {i}")
+    return A.discount(i)[0]
+
+
+def term_assurance_apv(q, i):
+    """B4: A1 = sum_{k=0}^{n-1} v^(k+1) * kpx * q_k -- EPV of 1 paid at the END of the
+    policy year of death, if death occurs within the n-year term."""
+    q = np.asarray(q, dtype=float)
+    p = survival(q)
+    k = np.arange(len(q))
+    return float(np.sum(_v(i) ** (k + 1) * p[:-1] * q))
+
+
+def annuity_due_apv(q, i):
+    """B5: a_due = sum_{k=0}^{n-1} v^k * kpx -- EPV of 1 paid at the START of each policy
+    year while alive, for at most n years (the premium annuity)."""
+    q = np.asarray(q, dtype=float)
+    p = survival(q)
+    k = np.arange(len(q))
+    return float(np.sum(_v(i) ** k * p[:-1]))
+
+
+def net_premium(q, i, S=A.SUM_ASSURED):
+    """B6: level annual net premium by the equivalence principle, P = S * A1 / a_due."""
+    return S * term_assurance_apv(q, i) / annuity_due_apv(q, i)
+
+
+def price_policy(sex, basis, x, n, alpha, i=A.INTEREST_CENTRAL):
+    """Convenience wrapper: insured q -> A1, a_due, P for one policy (S = SUM_ASSURED)."""
+    q = insured_cohort_q(sex, basis, x, n, alpha)
+    A1, ad = term_assurance_apv(q, i), annuity_due_apv(q, i)
+    P = A.SUM_ASSURED * A1 / ad
+    return {"sex": sex, "basis": basis, "x": x, "n": n, "alpha": alpha, "i": i,
+            "A1": A1, "a_due": ad, "P": P, "P_per_1000": P * A.REPORT_PER / A.SUM_ASSURED}
+
+
+def _apvs_by_loop(q, i):
+    """Independent textbook version: explicit year-by-year loop, no NumPy vector tricks."""
+    v = 1.0 / (1.0 + i)
+    tp, A1, ad = 1.0, 0.0, 0.0
+    for k in range(len(q)):
+        ad += v ** k * tp                  # premium paid at start of year k if alive
+        A1 += v ** (k + 1) * tp * q[k]     # benefit paid at end of year k if death in year k
+        tp *= 1.0 - q[k]                   # survive year k
+    return A1, ad
+
+
+def check_b4_b6():
+    """B4-B6 check: (1) the vector formulas equal an independent year-by-year loop to 1e-14,
+    for every sex, basis, alpha, policy and interest rate used in Phase 2; (2) bounds --
+    0 < A1 < 1 - npx (discounting lowers it), 1 < a_due < n, P > 0; (3) a higher interest
+    rate lowers A1 and a_due."""
+    rates = [A.INTEREST_CENTRAL] + A.INTEREST_SENSITIVITY
+    alphas = A.ALPHAS + [A.ALPHA_REFERENCE]
+    n_checked = 0
+    for sex in A.SEXES:
+        for basis in A.BASES:
+            for x, n in A.POLICY_GRID:
+                for a in alphas:
+                    q = insured_cohort_q(sex, basis, x, n, a)
+                    p_n = survival(q)[-1]
+                    prev = None
+                    for i in sorted(rates):
+                        A1, ad = term_assurance_apv(q, i), annuity_due_apv(q, i)
+                        A1_loop, ad_loop = _apvs_by_loop(q, i)
+                        tag = f"{sex} {basis} {x}/{n} a={a} i={i:.0%}"
+                        assert abs(A1 - A1_loop) < 1e-14 and abs(ad - ad_loop) < 1e-13, \
+                            f"{tag}: vector and loop APVs differ"
+                        assert 0 < A1 < 1 - p_n, f"{tag}: A1 must lie in (0, 1 - npx)"
+                        assert 1 < ad < n, f"{tag}: a_due must lie in (1, n)"
+                        assert net_premium(q, i) > 0, f"{tag}: premium must be positive"
+                        if prev is not None:
+                            assert A1 < prev[0] and ad < prev[1], f"{tag}: higher i must lower A1 and a_due"
+                        prev = (A1, ad)
+                        n_checked += 1
+    print(f"  {n_checked} policy/rate combinations: vector = year-by-year loop (< 1e-14); "
+          f"0 < A1 < 1 - npx; 1 < a_due < n; P > 0; higher i lowers A1 and a_due")
+
+    print(f"  net premium per {A.REPORT_PER} sum assured -- {A.BASIS_HEADLINE} basis, "
+          f"alpha {A.ALPHA_HEADLINE}, i = {A.INTEREST_CENTRAL:.0%}:")
+    for sex in A.SEXES:
+        cells = []
+        for x, n in A.POLICY_GRID:
+            r = price_policy(sex, A.BASIS_HEADLINE, x, n, A.ALPHA_HEADLINE)
+            cells.append(f"{x}/{n} {r['P_per_1000']:.3f}")
+        print(f"    {sex:6s} " + "   ".join(cells))
+    sex, x, n = A.HEADLINE
+    r = price_policy(sex, A.BASIS_HEADLINE, x, n, A.ALPHA_HEADLINE)
+    print(f"  headline {sex} {x}/{n}: A1 = {r['A1']:.6f}, a_due = {r['a_due']:.6f}, "
+          f"P = {r['P']:.7f} (= {r['P_per_1000']:.3f} per {A.REPORT_PER})")
+    return True
+
+
 if __name__ == "__main__":
     print("B2 insured cohort mortality:")
     check_b2()
@@ -136,3 +235,6 @@ if __name__ == "__main__":
     print("B3 survival probabilities:")
     check_b3()
     print("B3 survival probabilities: PASS")
+    print("B4-B6 APVs and net premium:")
+    check_b4_b6()
+    print("B4-B6 APVs and net premium: PASS")

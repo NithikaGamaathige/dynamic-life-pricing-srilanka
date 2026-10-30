@@ -576,3 +576,6 @@ from it). Values are Both / Male / Female unless stated.
 - B3 survival: `survival(q)` in `src/baseline/life_functions.py`; with α = 1 reproduces Phase 1
   qx_cohort_examples (cohort and 2019 period) for 6 policies to 1.8e-15; catches off-by-one
   errors (tested). Protocol §9.
+- B4–B6 APVs and net premium: `term_assurance_apv`, `annuity_due_apv`, `net_premium`,
+  `price_policy` in `src/baseline/life_functions.py`; vector = independent loop on 240
+  combinations; headline P = 2.288 per 1,000 (Male 40/20, adopted, α 0.6, i 9%). Protocol §9.

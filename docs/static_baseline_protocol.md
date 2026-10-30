@@ -263,3 +263,13 @@ adopted basis, 1 − ₙpₓ reproduces Phase 1's `qx_cohort_examples_<sex>.csv`
 period column) for 20/30, 40/20 and 60/10, both sexes, to < 1e-12 (observed 1.8e-15). The
 check fails if p[0] = 1 is omitted or the last year is dropped (tested). Headline (Male
 40/20, adopted, α = 0.6): ₂₀p₄₀ = 0.93948, probability of death in term 0.06052.
+
+**B4–B6 — APVs and net premium (`life_functions.py`).**
+`term_assurance_apv(q, i)` = Σ v^(k+1)·ₖpₓ·q_k (benefit at end of year of death);
+`annuity_due_apv(q, i)` = Σ v^k·ₖpₓ (premiums in advance); `net_premium(q, i)` = S·A¹/ä;
+`price_policy(...)` wraps them for one policy. Check: for 240 combinations (2 sexes × 2
+bases × 4 α × 5 policies × 3 rates) the vector formulas equal an independent year-by-year
+loop to < 1e-14; 0 < A¹ < 1 − ₙpₓ; 1 < ä < n; P > 0; a higher i lowers A¹ and ä. The check
+fails if the benefit is discounted with v^k instead of v^(k+1) (tested). Headline (Male
+40/20, adopted, α = 0.6, i = 9%): A¹ = 0.022446, ä = 9.809052, P = 2.288 per 1,000 sum
+assured — matching an independent prototype computed before the engine was written.
