@@ -608,3 +608,7 @@ from it). Values are Both / Male / Female unless stated.
 - C6 figures: `results/figures/premium_by_age_alpha.png`, `premium_cohort_vs_period.png`,
   `premium_improvement_sensitivity.png` from `src/baseline/premium_figures.py` (10-year term
   by age; log scale; values checked against the engine before drawing). Protocol §9.
+- C7 frozen static baseline: `models/static_baseline.json` from `src/baseline/freeze_baseline.py`
+  (100 premiums, P only; assumptions; SHA-256 of basis files, grid CSV and code). Later phases
+  read it only via `static_premium()`, which refuses a changed basis. Tag
+  `phase2-baseline-frozen`. Stage C complete. Protocol §9.

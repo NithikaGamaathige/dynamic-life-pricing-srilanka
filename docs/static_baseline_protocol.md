@@ -379,3 +379,17 @@ scale (roughly constant growth with age; α scales P by a constant factor). (2)
 recomputed from the engine or read from the C3/C4 tables after checking they match the
 engine. Colours validated for colour-blind separation and contrast; legends on every figure;
 no dual axes. Static PNGs (200 dpi) for the dissertation; rerun reproduces identical files.
+
+**C7 — static baseline frozen (`src/baseline/freeze_baseline.py` → `models/static_baseline.json`).**
+Decision (31 Oct 2026): the file holds all 100 C1 premiums (A¹, ä, P, P per 1,000) — P only;
+the random-k diagnostic P_mc stays in the CSV. It also records every A1–A6 assumption and
+SHA-256 fingerprints of both mortality basis files, the C1 grid CSV and the five code files
+(text files with line endings normalised). No timestamp or git commit is stored, so a rerun on
+unchanged inputs reproduces the file byte for byte. **Rule for later phases:** the static
+premium is read only through `static_premium(sex, basis, alpha, x, n, i)`, which refuses to
+run if a mortality basis file has changed since the freeze and raises an error for any
+combination that was not frozen (no silent recalculation). Re-freezing requires an entry in
+the §7 Amendments list. Checks: reload gives 100 unique premiums; each equals the CSV exactly
+and a fresh engine calculation (< 1e-14); a changed basis is refused (tested); an unfrozen
+combination is rejected. Headline: static_premium("Male", "adopted", 0.6, 40, 20) = 0.0022883
+(2.288 per 1,000). Git tag `phase2-baseline-frozen`.
