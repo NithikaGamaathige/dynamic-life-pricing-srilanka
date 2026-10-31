@@ -340,3 +340,22 @@ is a best-practice static insurer — the cheapest defensible static premium and
 protected against a shock. The dynamic-versus-static comparison is therefore against the
 strongest-form static pricing, not a weakened one; this is stated as a scope note, and
 unprojected practice is discussed as a limitation rather than modelled.
+
+**C4 — improvement sensitivity (`src/baseline/improvement_sensitivity.py` →
+`results/tables/improvement_sensitivity.csv`).** Decision (31 Oct 2026): methods A and D.
+The basis assumes yearly improvement r(x) = 1 − exp(b(x)·drift) at each age for the whole
+term. **A** caps r(x) at ages 15–29 at the rate observed in 2010–18 (log-linear fit of WPP
+deaths ÷ population by single age). Basis 6.0–7.7% vs observed 4.6–6.7% (male); 3.4–4.3% vs
+2.6–4.9% (female). **D** moves r(x) at every age linearly to an assumed long-term 1.5% a year
+over 20 years. Surfaces are rebuilt as m(x, 2018+h) = m₂₀₁₈(x)·Π(1 − r); the adopted basis is
+unchanged. Result (α 0.6, adopted, i 9%): A changes P by +2.4% (Male 20/30), +1.7% (Female
+20/30), and exactly 0 for entry ages 30+; D changes P by +14.0% (Male 20/30), +5.2% (Male
+30/20), +1.6% (Male 40/20), +7.0% (Female 20/30), and ≤ 0.8% in absolute value from age 50
+(slightly negative for males at 50/15 and 60/10, where the basis improvement is below 1.5%).
+**Open issue #6 resolved:** the steep young-adult improvement flagged in Phase 1 moves
+premiums by at most 2.4%, because a policy passes ages 15–29 only in its first years. The
+larger sensitivity is the persistence of improvement at all ages (D, up to +14%), the same
+effect seen in C3. The 1.5% long-term rate is an assumption, used to measure sensitivity,
+not an estimate. Checks: base method reproduces C1 exactly; A changes only ages 15–29 and
+never raises improvement (a cap applied at all ages is caught, tested); D reaches 1.5% at 20
+years at every age.

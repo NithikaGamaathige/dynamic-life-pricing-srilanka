@@ -597,3 +597,8 @@ from it). Values are Both / Male / Female unless stated.
   `src/baseline/cohort_vs_period.py`; period table = actual 2018 rates; period premium is
   comparison only. Period exceeds cohort by 7.5–75% (male), 10–46% (female), narrowing with
   entry age. Protocol §9.
+- C4 improvement sensitivity: `results/tables/improvement_sensitivity.csv` from
+  `src/baseline/improvement_sensitivity.py`; uses WPP single-age deaths and population
+  (2010–2018, ages 15–29) for the observed young-age improvement. A (cap 15–29 at observed):
+  ≤ +2.4%; D (all ages fade to an assumed 1.5%/yr over 20 years): up to +14.0% (Male 20/30).
+  Open issue #6 resolved. Protocol §9.
