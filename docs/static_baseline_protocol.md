@@ -311,3 +311,15 @@ policies); on the male sensitivity basis 1.130 (20/30), 1.048 (30/20), 1.020 (40
 phase: if random k paths are simulated with the male sensitivity σ, the static premium must
 be priced on the matching expected mortality (P_mc), or young-male results are biased
 against the static insurer by up to 13%.
+
+**C2 — premium sanity checks (`src/baseline/check_premium_grid.py`).** Reads the C1 CSV and
+checks: (1) every premium equals a fresh calculation (a stale or altered file fails, tested);
+(2) P rises with entry age, on the grid and for a fixed 10-year term (Male, adopted, α 0.6:
+0.287, 0.625, 1.717, 4.446, 11.299 per 1,000 at ages 20–60); (3) male P > female P at all 40
+points, female/male 0.38–0.54; (4) P rises with α, P(0.7)/P(0.5) = 1.396–1.400 — slightly
+below 1.4 because a higher α lowers survival into the later, higher-mortality years;
+(5) P falls as i rises, 9% → 6% raises P by 4.6–15.2% (largest for the longest term);
+(6) exact bound v·min(q) ≤ P ≤ v·max(q) on all 100 rows, because P = v × the weighted average
+of q with weights vᵏ·ₖpₓ; (7) adopted and sensitivity premiums differ by at most 2.59%
+(Female 20/30); (8) Male 40/20 at i = 8% reproduces the pre-engine prototype (2.361 and 3.918
+per 1,000 at α 0.6 and 1.0). All pass; no exceptions to explain.

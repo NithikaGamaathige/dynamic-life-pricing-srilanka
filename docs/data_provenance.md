@@ -590,3 +590,6 @@ from it). Values are Both / Male / Female unless stated.
   i 9%). Random-k diagnostic P_mc (20,000 paths, seed 20261030): ≤ +0.6% on the adopted basis,
   up to +13% on the male sensitivity basis at 20/30 (open issue #3). `load_k_model` added to
   `mortality_input.py`. Protocol §9.
+- C2 premium sanity checks: `src/baseline/check_premium_grid.py`; 8 checks on the C1 grid
+  (currency of file, age, sex, α, interest, exact weighted-average bound, bases, prototype)
+  all pass; no exceptions. Protocol §9.
