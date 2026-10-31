@@ -602,3 +602,6 @@ from it). Values are Both / Male / Female unless stated.
   (2010–2018, ages 15–29) for the observed young-age improvement. A (cap 15–29 at observed):
   ≤ +2.4%; D (all ages fade to an assumed 1.5%/yr over 20 years): up to +14.0% (Male 20/30).
   Open issue #6 resolved. Protocol §9.
+- C5 far-future materiality (closes §12.9): share of APV beyond 50 years is 0 for the Phase 2
+  grid — last calendar year used 2048, highest age 69; forecast years 2049–2120 and the
+  Kannisto closure are unused. Protocol §9.

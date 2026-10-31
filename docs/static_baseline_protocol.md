@@ -359,3 +359,11 @@ effect seen in C3. The 1.5% long-term rate is an assumption, used to measure sen
 not an estimate. Checks: base method reproduces C1 exactly; A changes only ages 15–29 and
 never raises improvement (a cap applied at all ages is caught, tested); D reaches 1.5% at 20
 years at every age.
+
+**C5 — far-future materiality (closes provenance §12.9).** Phase 1 left open the share of APV
+coming from forecast years more than 50 years ahead. For the Phase 2 grid it is zero by
+construction: the longest term is 30 years (20/30), so the last calendar year used by any
+premium or reserve is 2048 and the highest age is 69. Forecast years 2049–2120 and the
+Kannisto closure (ages 100+) are not used. The question reopens only if whole-life or much
+longer terms are added, which the scope rules exclude. No code needed; confirmed from
+`assumptions.py` (last year 2048, highest age 69, longest term 30).
