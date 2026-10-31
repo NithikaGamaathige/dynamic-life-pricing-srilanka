@@ -293,3 +293,21 @@ the premium for the year of death is omitted (tested). Headline Male 40/20: loss
 death in year 0, +0.1557 in year 19, −0.0228 on survival; P(loss > 0) = 0.0605, equal to the
 probability of death within the term (B3), as stated in §4. `expected_loss` with a fixed P
 and shocked q is L(θ) for Stage E; `loss_distribution` feeds the variance in Stage F.
+
+**C1 — premium grid (`src/baseline/static_premium.py` → `results/tables/static_premium_grid.csv`).**
+100 rows: 80 at i = 9% (2 sexes × 2 bases × α ∈ {0.5, 0.6, 0.7, 1.0} × 5 policies) and 20
+interest-sensitivity rows (α = 0.6, adopted, i = 6%, 12%). P is the net premium on the central
+k path — the static baseline. For open issue #3 each row also has P_mc = E[S·A¹]/E[ä] over
+20,000 simulated k paths per sex and basis (random walk with drift and drift uncertainty, as
+in Phase 1; seed 20261030), reported as mc_ratio = P_mc / P with a batch-means standard error.
+P_mc is a diagnostic, not the baseline. `load_k_model` (added to `mortality_input.py`) rebuilds
+the saved surface exactly (< 1e-14). Checks: 100 unique complete rows; E[L₀] = 0 on every row;
+zero-noise P_mc equals P exactly; simulated E[exp(b·Δk)] matches the lognormal mean within 4
+s.e. (a doubled σ fails at 41 s.e., tested); rerun gives a byte-identical CSV.
+Headline (Male 40/20, adopted, α 0.6, i 9%): P = 2.288 per 1,000.
+**Open issue #3 result:** mc_ratio ≤ 1.006 on the adopted basis (both sexes, all grid
+policies); on the male sensitivity basis 1.130 (20/30), 1.048 (30/20), 1.020 (40/20),
+1.008 (50/15), 1.004 (60/10); female sensitivity ≤ 1.004. Consequence for the environment
+phase: if random k paths are simulated with the male sensitivity σ, the static premium must
+be priced on the matching expected mortality (P_mc), or young-male results are biased
+against the static insurer by up to 13%.

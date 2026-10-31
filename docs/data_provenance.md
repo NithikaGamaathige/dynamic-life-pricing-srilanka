@@ -585,3 +585,8 @@ from it). Values are Both / Male / Female unless stated.
 - B8 equivalence: `expected_loss` and `loss_distribution` added to life_functions.py;
   E[L0] = 0 by formula and by the full loss distribution on 240 real-basis cases (max
   5.6e-17); E[L0] at m·P = (1 − m)·P·ä. Stage B complete. Protocol §9.
+- C1 premium grid: `results/tables/static_premium_grid.csv` (100 rows) from
+  `src/baseline/static_premium.py`; headline P = 2.288 per 1,000 (Male 40/20, adopted, α 0.6,
+  i 9%). Random-k diagnostic P_mc (20,000 paths, seed 20261030): ≤ +0.6% on the adopted basis,
+  up to +13% on the male sensitivity basis at 20/30 (open issue #3). `load_k_model` added to
+  `mortality_input.py`. Protocol §9.
