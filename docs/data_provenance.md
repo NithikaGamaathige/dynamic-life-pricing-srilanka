@@ -593,3 +593,7 @@ from it). Values are Both / Male / Female unless stated.
 - C2 premium sanity checks: `src/baseline/check_premium_grid.py`; 8 checks on the C1 grid
   (currency of file, age, sex, α, interest, exact weighted-average bound, bases, prototype)
   all pass; no exceptions. Protocol §9.
+- C3 cohort vs period: `results/tables/cohort_vs_period_premium.csv` from
+  `src/baseline/cohort_vs_period.py`; period table = actual 2018 rates; period premium is
+  comparison only. Period exceeds cohort by 7.5–75% (male), 10–46% (female), narrowing with
+  entry age. Protocol §9.

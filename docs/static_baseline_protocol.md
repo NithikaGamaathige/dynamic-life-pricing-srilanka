@@ -323,3 +323,20 @@ below 1.4 because a higher α lowers survival into the later, higher-mortality y
 of q with weights vᵏ·ₖpₓ; (7) adopted and sensitivity premiums differ by at most 2.59%
 (Female 20/30); (8) Male 40/20 at i = 8% reproduces the pre-engine prototype (2.361 and 3.918
 per 1,000 at α 0.6 and 1.0). All pass; no exceptions to explain.
+
+**C3 — cohort versus period premium (`src/baseline/cohort_vs_period.py` →
+`results/tables/cohort_vs_period_premium.csv`).** Decisions (31 Oct 2026): the period table is
+the actual 2018 rates (the last observed table before issue); the period premium is a
+comparison only — the cohort premium remains the only static baseline (§7 unchanged).
+Result (α 0.6, adopted, i 9%): the period premium exceeds the cohort premium by 75% (Male
+20/30), 38%, 23% (Male 40/20), 13%, 7.5% (Male 60/10); female 46%, 28%, 25%, 16%, 10%. The
+gap narrows with entry age and barely depends on α (≤ 0.11% between α 0.5 and 0.7). Checks:
+period q equals the 2018 column read by label; cohort premiums equal C1; period > cohort for
+all policies; gap narrows with age.
+**Interpretation.** The static baseline relies heavily on projected improvement, most of all
+for young men (partly the steep young-adult improvement of Phase 1 — tested in C4). Sri
+Lankan insurers price with imported tables and do not project improvement, so the baseline
+is a best-practice static insurer — the cheapest defensible static premium and so the least
+protected against a shock. The dynamic-versus-static comparison is therefore against the
+strongest-form static pricing, not a weakened one; this is stated as a scope note, and
+unprojected practice is discussed as a limitation rather than modelled.
