@@ -367,3 +367,15 @@ premium or reserve is 2048 and the highest age is 69. Forecast years 2049–2120
 Kannisto closure (ages 100+) are not used. The question reopens only if whole-life or much
 longer terms are added, which the scope rules exclude. No code needed; confirmed from
 `assumptions.py` (last year 2048, highest age 69, longest term 30).
+
+**C6 — premium figures (`src/baseline/premium_figures.py` → `results/figures/`).** Decisions
+(31 Oct 2026): three figures; premium by age uses a fixed 10-year term at every entry age
+20–60 (a clean age effect, since the grid terms differ); premium axes on a log scale.
+(1) `premium_by_age_alpha.png` — P against entry age for α 0.5/0.6/0.7 (one blue ramp, light
+to dark) and α = 1.0 (dashed grey), male and female; near-straight parallel lines on the log
+scale (roughly constant growth with age; α scales P by a constant factor). (2)
+`premium_cohort_vs_period.png` — C3 as paired dots per policy, labelled with the gap. (3)
+`premium_improvement_sensitivity.png` — C4 % changes, methods A and D. Every plotted value is
+recomputed from the engine or read from the C3/C4 tables after checking they match the
+engine. Colours validated for colour-blind separation and contrast; legends on every figure;
+no dual axes. Static PNGs (200 dpi) for the dissertation; rerun reproduces identical files.

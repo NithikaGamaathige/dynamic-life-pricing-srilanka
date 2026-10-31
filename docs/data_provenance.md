@@ -605,3 +605,6 @@ from it). Values are Both / Male / Female unless stated.
 - C5 far-future materiality (closes §12.9): share of APV beyond 50 years is 0 for the Phase 2
   grid — last calendar year used 2048, highest age 69; forecast years 2049–2120 and the
   Kannisto closure are unused. Protocol §9.
+- C6 figures: `results/figures/premium_by_age_alpha.png`, `premium_cohort_vs_period.png`,
+  `premium_improvement_sensitivity.png` from `src/baseline/premium_figures.py` (10-year term
+  by age; log scale; values checked against the engine before drawing). Protocol §9.
