@@ -430,3 +430,17 @@ liability is floored at zero via `liability_reserve(V)`; raw signed reserves are
 all theory checks. Note that the usual reason for the floor (a policyholder who owes the
 insurer can lapse) does not arise inside the model, which has no lapses; the floor is kept
 as standard prudent practice. On the grid the rule is inactive (floored = raw, checked).
+
+**D4 — portfolio cash flows, asset share = reserve (`src/baseline/portfolio_cashflows.py` →
+`results/tables/expected_cashflows.csv`).** For N policies issued together, expected premiums
+(start of year), interest and death claims (end of year) roll a fund forward from zero:
+F_{t+1} = (F_t + N·ₜpₓ·P·S)(1 + i) − N·ₜpₓ·q_t·S. Under the basis the fund equals the aggregate
+reserve N·ₜpₓ·ₜV·S at every t, for all 100 frozen premiums (max gap 6.8e-17 per unit sum
+assured), and is zero at issue and expiry: with no shock the static insurer breaks exactly
+even. Crediting interest before adding the premium is caught (tested). Decision (1 Nov 2026):
+tables shown for N = 10,000 policies of LKR 1,000,000 each (presentation only). Headline Male
+40/20 (α 0.6, adopted, i 9%): premiums ≈ LKR 22.9m a year, expected deaths 14.4–17.2 a year in
+2019–2022, fund peaks ≈ LKR 98.8m (2029) and returns to 0 in 2038. This is the deterministic
+skeleton of the environment's yearly accounting; the environment replaces expected deaths with
+simulated ones and adds the shocks, so any fund-minus-reserve gap there comes only from claim
+randomness or the shock.

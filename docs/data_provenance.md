@@ -622,3 +622,6 @@ from it). Values are Both / Male / Female unless stated.
   policies; entry ages 18–27, terms ≤ 15); none on the grid. Decision: environment uses grid
   policies only; liability floored at zero (`liability_reserve`) if an affected policy is
   ever added. Open issue #4 resolved. Protocol §9.
+- D4 portfolio cash flows: `results/tables/expected_cashflows.csv` (1,900 rows) from
+  `src/baseline/portfolio_cashflows.py`; expected fund = aggregate reserve on all 100 frozen
+  premiums; shown for 10,000 policies × LKR 1m (presentation only). Protocol §9.
