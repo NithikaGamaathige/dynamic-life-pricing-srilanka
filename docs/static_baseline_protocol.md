@@ -393,3 +393,14 @@ the §7 Amendments list. Checks: reload gives 100 unique premiums; each equals t
 and a fresh engine calculation (< 1e-14); a changed basis is refused (tested); an unfrozen
 combination is rejected. Headline: static_premium("Male", "adopted", 0.6, 40, 20) = 0.0022883
 (2.288 per 1,000). Git tag `phase2-baseline-frozen`.
+
+**D1 — prospective net premium reserve (`src/baseline/reserves.py` → `results/tables/reserves.csv`).**
+ₜV = S·A¹ₓ₊ₜ:ₙ₋ₜ − P·äₓ₊ₜ:ₙ₋ₜ for t = 0, …, n, valued just before the premium due at t, on the
+basis locked in at issue (the policy's own cohort diagonal, q_t … q_{n−1}), with P the frozen
+static premium (C7). Computed for all 100 frozen premiums (2,000 rows). Checks: ₀V = 0 (max
+1.4e-17) and ₙV = 0; the formula equals an independent year-by-year loop (max gap 2.5e-17;
+a 0.1% error is caught, tested); frozen P equals a fresh premium; |ₜV| < S. Result: the
+standard level-premium term-assurance hump — Male 40/20 (α 0.6, adopted, i 9%) 0 → 5.29
+(t=5) → 9.59 (t=10) → 9.92 (t=15) → 3.32 (t=19) → 0; peak 10.53 per 1,000 at t=13. No
+negative reserve on the grid (lowest interior value +0.029 per 1,000, Female 20/30, t=1,
+i 12%); negatives for young entrants on short terms are examined in D3.

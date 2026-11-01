@@ -612,3 +612,6 @@ from it). Values are Both / Male / Female unless stated.
   (100 premiums, P only; assumptions; SHA-256 of basis files, grid CSV and code). Later phases
   read it only via `static_premium()`, which refuses a changed basis. Tag
   `phase2-baseline-frozen`. Stage C complete. Protocol §9.
+- D1 reserves: `results/tables/reserves.csv` (2,000 rows: 100 frozen premiums × durations) from
+  `src/baseline/reserves.py`; prospective net premium reserve with the frozen P on the
+  locked-in basis; 0V = nV = 0; no negative reserve on the grid. Protocol §9.
