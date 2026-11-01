@@ -497,3 +497,26 @@ Observation, not part of the proposition and not asserted: L(θ) is concave on e
 curve and an exact straight line on every one-year (2021) curve. With a single shocked year, A¹′
 and ä′ are linear in θ. Decisions: separate checker; channel shares saved only at the two labelled
 θ values; curvature reported as an observation.
+
+**E3 — First-order approximation (1 Nov 2026).** `src/baseline/first_order_bound.py` computes the
+exact slope L′(1) and checks it against a central finite difference on all 80 curves. The slope
+formula, with the shock in window W:
+
+- d ₖpₓ/dθ = −ₖpₓ Σ_{j<k, j∈W} q_j/(1−q_j)
+- dA¹/dθ = Σ v^{k+1}[(d ₖpₓ) q_k + ₖpₓ q_k 1{k∈W}]
+- dä/dθ = Σ v^k d ₖpₓ
+- L′(1) = S·dA¹/dθ − P·dä/dθ
+
+It then compares L(θ) with L′(1)(θ − 1) and writes `results/tables/first_order_bound.csv` (all 80
+curves at θ = 1.08, 1.48, 2.00; 240 rows) and `results/figures/first_order_bound.png`.
+
+Results:
+- One-year (2021) shock: L is exactly linear in θ, so the line is exact.
+- Sustained (full-term) shock: the line lies above the exact loss on all 40 curves, so it
+  overstates L. For α = 0.5–0.7 the overstatement is 0.02–0.46% at θ = 1.08, 0.10–2.77% at
+  θ = 1.48 and 0.20–5.83% at θ = 2. It is largest for older, shorter policies.
+- Headline Male 40/20, α = 0.6: +0.17% at θ = 1.08 and +1.00% at θ = 1.48.
+
+Framing decision: L′(1)(θ − 1) is reported as a first-order approximation, NOT a bound. The
+concavity behind the overstatement is observed numerically, not proven. The proposition's claims
+stay at sign, decomposition and monotonicity. The global lower bound in (θ − 1) remains disclaimed.
