@@ -404,3 +404,13 @@ standard level-premium term-assurance hump — Male 40/20 (α 0.6, adopted, i 9%
 (t=5) → 9.59 (t=10) → 9.92 (t=15) → 3.32 (t=19) → 0; peak 10.53 per 1,000 at t=13. No
 negative reserve on the grid (lowest interior value +0.029 per 1,000, Female 20/30, t=1,
 i 12%); negatives for young entrants on short terms are examined in D3.
+
+**D2 — recursion and retrospective checks (`reserves.py`).** Every D1 reserve path (100) is
+recomputed two more ways: the backward recursion (ₜV + P)(1 + i) = q_t·S + p_t·ₜ₊₁V from
+ₙV = 0, and the retrospective formula ₜV = [P·äₓ:ₜ − S·A¹ₓ:ₜ]/(vᵗ·ₜpₓ). All three agree (max
+gaps 3.3e-17 recursion, 3.1e-17 identity, 8.3e-17 retrospective). A recursion with the
+premium wrongly paid at the end of the year is caught (tested). Demonstration that the check
+is meaningful: at 1.01 × P (Male 40/20, t = 10) prospective 9.433 vs retrospective 9.975 per
+1,000; they agree (9.591) only at the net premium, as the equivalence principle requires.
+The recursion is the one-year accounting the RL environment will use, so its core arithmetic
+is checked here before the environment exists.

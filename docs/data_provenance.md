@@ -615,3 +615,6 @@ from it). Values are Both / Male / Female unless stated.
 - D1 reserves: `results/tables/reserves.csv` (2,000 rows: 100 frozen premiums × durations) from
   `src/baseline/reserves.py`; prospective net premium reserve with the frozen P on the
   locked-in basis; 0V = nV = 0; no negative reserve on the grid. Protocol §9.
+- D2 reserve checks: recursion and retrospective formula agree with the D1 prospective reserves
+  on all 100 paths (≤ 8.3e-17); prospective ≠ retrospective at 1.01 × P (shown), as theory
+  requires. No new output. Protocol §9.

@@ -10,6 +10,10 @@ D1  Prospective net premium reserve at policy duration t = 0, 1, ..., n, valued 
     diagonal from issue) and P is the FROZEN static premium (models/static_baseline.json).
     Values are reported as they are, including any negative reserve; how negatives are
     treated is decided in D3.
+D2  Two independent checks of every D1 reserve:
+      recursion      (tV + P)(1 + i) = q_t * S + p_t * t+1V, run backwards from nV = 0
+      retrospective  tV = [P * a_due(x : t) - S * A1(x : t)] / (v^t * tpx)
+    Prospective = retrospective holds ONLY because P satisfies the equivalence principle.
 
 Writes results/tables/reserves.csv: one row per (frozen premium, duration t).
 Protocol: docs/static_baseline_protocol.md sections 8, 9.
@@ -125,6 +129,74 @@ def print_headline(paths):
           + ", ".join(f"{V[t] * A.REPORT_PER:.3f}" for t in (0, 5, 10, 15, 19, 20)))
 
 
+def per_1000(v):
+    """Value per 1,000 sum assured, rounded to 3 decimals for display (no '-0.000')."""
+    return f"{round(v * A.REPORT_PER / A.SUM_ASSURED, 3) + 0.0:.3f}"
+
+
+# ---------------------------------------------------------------- D2: recursion and retrospective
+def recursive_reserve(q, i, P, S=A.SUM_ASSURED):
+    """Backward recursion from nV = 0: tV = v * (q_t * S + p_t * t+1V) - P."""
+    q = np.asarray(q, dtype=float)
+    v, n = 1.0 / (1.0 + i), len(q)
+    V = np.zeros(n + 1)
+    for t in range(n - 1, -1, -1):
+        V[t] = v * (q[t] * S + (1 - q[t]) * V[t + 1]) - P
+    return V
+
+
+def retrospective_reserve(q, i, P, S=A.SUM_ASSURED):
+    """tV = (accumulated premiums - accumulated cost of cover) per survivor:
+    [P * a_due(x:t) - S * A1(x:t)] / (v^t * tpx), with a_due(x:t) and A1(x:t) over years 0..t-1."""
+    q = np.asarray(q, dtype=float)
+    v, n, p = 1.0 / (1.0 + i), len(q), L.survival(q)
+    V = np.zeros(n + 1)
+    for t in range(1, n + 1):
+        k = np.arange(t)
+        past_premiums = P * np.sum(v ** k * p[:t])
+        past_cover = S * np.sum(v ** (k + 1) * p[:t] * q[:t])
+        V[t] = (past_premiums - past_cover) / (v ** t * p[t])
+    return V
+
+
+def check_d2(paths):
+    """D2 checks for every reserve path: (1) the backward recursion equals D1; (2) the D1 values
+    satisfy (tV + P)(1 + i) = q_t S + p_t t+1V at every t; (3) the retrospective reserve equals
+    D1. Then a demonstration: with a premium 1% above the net premium, prospective and
+    retrospective no longer agree -- their agreement depends on the equivalence principle."""
+    worst = {"recursion": 0.0, "identity": 0.0, "retrospective": 0.0}
+    for p, q, V in paths:
+        tag = f"{p['grid']} {p['sex']} {p['basis']} a={p['alpha']} i={p['i']:.0%} {p['x']}/{p['n']}"
+        P, i = p["P"], p["i"]
+        g1 = np.abs(recursive_reserve(q, i, P) - V).max()
+        g2 = np.abs((V[:-1] + P) * (1 + i) - (q * A.SUM_ASSURED + (1 - q) * V[1:])).max()
+        g3 = np.abs(retrospective_reserve(q, i, P) - V).max()
+        assert g1 < 1e-14, f"{tag}: backward recursion differs from D1 by {g1:.1e}"
+        assert g2 < 1e-14, f"{tag}: D1 reserves break the recursion by {g2:.1e}"
+        assert g3 < 1e-13, f"{tag}: retrospective reserve differs from D1 by {g3:.1e}"
+        for key, g in zip(worst, (g1, g2, g3)):
+            worst[key] = max(worst[key], g)
+    print(f"  {len(paths)} paths: backward recursion = D1 (max {worst['recursion']:.1e}); D1 satisfies "
+          f"(tV+P)(1+i) = q S + p t+1V (max {worst['identity']:.1e}); retrospective = D1 "
+          f"(max {worst['retrospective']:.1e})")
+
+    sex, x, n = A.HEADLINE
+    p, q, V = next(r for r in paths if (r[0]["grid"], r[0]["sex"], r[0]["basis"], r[0]["alpha"], r[0]["x"], r[0]["n"])
+                   == ("central", sex, A.BASIS_HEADLINE, A.ALPHA_HEADLINE, x, n))
+    P_up = 1.01 * p["P"]
+    gap = np.abs(prospective_reserve(q, p["i"], P_up) - retrospective_reserve(q, p["i"], P_up)).max()
+    assert gap > 1e-6, "with P not equal to the net premium, prospective and retrospective should differ"
+    t = n // 2
+    print(f"  demonstration ({sex} {x}/{n}): at 1.01 x P, prospective {per_1000(prospective_reserve(q, p['i'], P_up)[t])}"
+          f" vs retrospective {per_1000(retrospective_reserve(q, p['i'], P_up)[t])} per {A.REPORT_PER} at t = {t}"
+          f" -- they agree only at the net premium")
+    durations = (0, 5, 10, 15, 20)
+    for name, W in [("prospective  ", V), ("recursive    ", recursive_reserve(q, p["i"], p["P"])),
+                    ("retrospective", retrospective_reserve(q, p["i"], p["P"]))]:
+        print(f"    {sex} {x}/{n} {name} at t = 0, 5, 10, 15, 20: " + ", ".join(per_1000(W[t]) for t in durations))
+    return True
+
+
 if __name__ == "__main__":
     print("D1 prospective net premium reserves:")
     paths = reserve_paths()
@@ -133,3 +205,6 @@ if __name__ == "__main__":
     print_headline(paths)
     print(f"  written: {path.relative_to(REPO_ROOT).as_posix()} ({sum(len(V) for *_, V in paths)} rows)")
     print("D1 prospective net premium reserves: PASS")
+    print("D2 recursion and retrospective checks:")
+    check_d2(paths)
+    print("D2 recursion and retrospective checks: PASS")
