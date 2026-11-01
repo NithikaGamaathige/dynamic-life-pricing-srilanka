@@ -414,3 +414,19 @@ is meaningful: at 1.01 × P (Male 40/20, t = 10) prospective 9.433 vs retrospect
 1,000; they agree (9.591) only at the net premium, as the equivalence principle requires.
 The recursion is the one-year accounting the RL environment will use, so its core arithmetic
 is checked here before the environment exists.
+
+**D3 — negative reserves (`reserves.py` → `results/tables/negative_reserve_scan.csv`).**
+Scan of 12,384 policies (entry ages 18–60, terms 5–30, both sexes, both bases, all α, all
+rates): 888 have a negative reserve between issue and expiry, all at entry ages 18–27 with
+terms of 5–15 years (male, 24 age/term combinations) or 5–10 years (female, 15). Worst
+−0.13 per 1,000 (Male 21/10, α 1.0, i 6%); at headline settings Male 21/10 has premium 0.306
+per 1,000 a year and a reserve negative throughout (lowest −0.078). Cause: the basis
+forecasts mortality to fall over the first decade at these ages (steep young-adult
+improvement, provenance §12.10), so a level premium undercharges early. The negative
+reserves pass the D2 recursion and retrospective checks — they are genuine, not errors.
+**Decision (1 Nov 2026), resolves open issue #4:** the environment uses only the grid
+policies, none of which has a negative reserve; if an affected policy is ever added, its
+liability is floored at zero via `liability_reserve(V)`; raw signed reserves are kept for
+all theory checks. Note that the usual reason for the floor (a policyholder who owes the
+insurer can lapse) does not arise inside the model, which has no lapses; the floor is kept
+as standard prudent practice. On the grid the rule is inactive (floored = raw, checked).

@@ -14,8 +14,13 @@ D2  Two independent checks of every D1 reserve:
       recursion      (tV + P)(1 + i) = q_t * S + p_t * t+1V, run backwards from nV = 0
       retrospective  tV = [P * a_due(x : t) - S * A1(x : t)] / (v^t * tpx)
     Prospective = retrospective holds ONLY because P satisfies the equivalence principle.
+D3  Negative reserves. Scan of entry ages 18-60, terms 5-30, both sexes, both bases, all alphas
+    and rates. Decision (1 Nov 2026): the environment uses only the grid policies (none has a
+    negative reserve); if an affected policy is ever added, its LIABILITY is floored at zero
+    (liability_reserve); raw signed reserves are kept for all theory checks.
 
-Writes results/tables/reserves.csv: one row per (frozen premium, duration t).
+Writes results/tables/reserves.csv: one row per (frozen premium, duration t), and
+results/tables/negative_reserve_scan.csv: one row per scanned policy with a negative reserve.
 Protocol: docs/static_baseline_protocol.md sections 8, 9.
 """
 
@@ -197,6 +202,92 @@ def check_d2(paths):
     return True
 
 
+# ---------------------------------------------------------------- D3: negative reserves
+SCAN_AGES = range(18, 61)
+SCAN_TERMS = (5, 10, 15, 20, 25, 30)
+SCAN_PATH = REPO_ROOT / "results" / "tables" / "negative_reserve_scan.csv"
+SCAN_COLUMNS = ["sex", "basis", "alpha", "i", "x", "n", "P_per_1000", "min_V_per_1000", "t_min",
+                "negative_durations"]
+
+
+def liability_reserve(V):
+    """Reserve used as the insurer's LIABILITY in later phases: floored at zero (decision D3).
+    A negative reserve is an amount the policyholder owes the insurer, which is not counted as
+    an asset. Raw signed reserves are kept for every theory check."""
+    return np.maximum(np.asarray(V, dtype=float), 0.0)
+
+
+def scan_negative_reserves():
+    """Reserve paths beyond the grid: every entry age 18-60 and term 5-30 (step 5), both sexes,
+    both bases, all alphas (incl. 1.0) and all three rates. Returns (rows for policies with a
+    negative reserve between issue and expiry, number of policies scanned)."""
+    rows, n_scanned = [], 0
+    for sex in A.SEXES:
+        for basis in A.BASES:
+            for a in A.ALPHAS + [A.ALPHA_REFERENCE]:
+                for i in [A.INTEREST_CENTRAL] + A.INTEREST_SENSITIVITY:
+                    for x in SCAN_AGES:
+                        for n in SCAN_TERMS:
+                            q = L.insured_cohort_q(sex, basis, x, n, a)
+                            P = L.net_premium(q, i)
+                            V = prospective_reserve(q, i, P)
+                            n_scanned += 1
+                            inner = V[1:-1]
+                            if (inner < -1e-15).any():
+                                t = 1 + int(np.argmin(inner))
+                                rows.append({"sex": sex, "basis": basis, "alpha": a, "i": i, "x": x, "n": n,
+                                             "P_per_1000": P * A.REPORT_PER / A.SUM_ASSURED,
+                                             "min_V_per_1000": V[t] * A.REPORT_PER / A.SUM_ASSURED,
+                                             "t_min": t, "negative_durations": int((inner < -1e-15).sum()),
+                                             "_q": q, "_P": P, "_V": V})
+    return rows, n_scanned
+
+
+def check_d3(paths, rows, n_scanned):
+    """D3 checks: (1) no grid policy has a negative reserve, so the floor rule changes nothing in
+    later phases (liability_reserve = raw reserve on every grid path); (2) every affected
+    policy enters at age 18-27 with a term of at most 15 years; (3) the affected reserves are
+    genuine -- they satisfy the recursion and equal the retrospective reserve like any other;
+    (4) liability_reserve floors negatives at zero and leaves positives unchanged."""
+    for p, q, V in paths:
+        assert np.array_equal(liability_reserve(V[1:-1]), V[1:-1]), \
+            f"grid policy {p['sex']} {p['x']}/{p['n']} has a negative reserve -- the floor rule would be active"
+    print(f"  grid: none of the {len(paths)} frozen policies has a negative reserve -> the floor rule is inactive")
+    for r in rows:
+        assert 18 <= r["x"] <= 27 and r["n"] <= 15, f"unexpected negative reserve at {r['sex']} {r['x']}/{r['n']}"
+        g1 = np.abs(recursive_reserve(r["_q"], r["i"], r["_P"]) - r["_V"]).max()
+        g3 = np.abs(retrospective_reserve(r["_q"], r["i"], r["_P"]) - r["_V"]).max()
+        assert g1 < 1e-14 and g3 < 1e-13, f"{r['sex']} {r['x']}/{r['n']}: negative reserve fails D2 checks"
+        L_ = liability_reserve(r["_V"])
+        assert np.array_equal(L_[r["_V"] >= 0], r["_V"][r["_V"] >= 0]) and (L_[r["_V"] < 0] == 0).all(), \
+            "floor rule must set negative reserves to exactly 0 and leave the rest unchanged"
+    by_sex = {s: sorted({(r["x"], r["n"]) for r in rows if r["sex"] == s}) for s in A.SEXES}
+    for sex, cells in by_sex.items():
+        print(f"  {sex}: {len(cells)} (entry age, term) combinations affected -- ages "
+              f"{min(x for x, _ in cells)}-{max(x for x, _ in cells)}, terms {sorted({n for _, n in cells})}")
+    w = min(rows, key=lambda r: r["min_V_per_1000"])
+    print(f"  {len(rows)} of {n_scanned} scanned policies have a negative reserve; worst "
+          f"{w['min_V_per_1000']:+.4f} per {A.REPORT_PER} ({w['sex']} {w['basis']} alpha {w['alpha']} "
+          f"i {w['i']:.0%} {w['x']}/{w['n']} at t = {w['t_min']}); all pass the D2 checks")
+    h = [r for r in rows if (r["sex"], r["basis"], r["alpha"], r["i"]) ==
+         ("Male", A.BASIS_HEADLINE, A.ALPHA_HEADLINE, A.INTEREST_CENTRAL)]
+    hw = min(h, key=lambda r: r["min_V_per_1000"])
+    print(f"  at headline settings the worst is Male {hw['x']}/{hw['n']}: premium {hw['P_per_1000']:.3f} per "
+          f"{A.REPORT_PER} a year, reserve negative in {hw['negative_durations']} of {hw['n'] - 1} inner years, "
+          f"lowest {hw['min_V_per_1000']:+.4f} (t = {hw['t_min']})")
+    return True
+
+
+def write_scan(rows):
+    SCAN_PATH.parent.mkdir(parents=True, exist_ok=True)
+    with open(SCAN_PATH, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=SCAN_COLUMNS)
+        w.writeheader()
+        for r in rows:
+            w.writerow({c: (repr(float(r[c])) if isinstance(r[c], float) else r[c]) for c in SCAN_COLUMNS})
+    return SCAN_PATH
+
+
 if __name__ == "__main__":
     print("D1 prospective net premium reserves:")
     paths = reserve_paths()
@@ -208,3 +299,9 @@ if __name__ == "__main__":
     print("D2 recursion and retrospective checks:")
     check_d2(paths)
     print("D2 recursion and retrospective checks: PASS")
+    print("D3 negative reserves:")
+    rows, n_scanned = scan_negative_reserves()
+    check_d3(paths, rows, n_scanned)
+    scan_path = write_scan(rows)
+    print(f"  written: {scan_path.relative_to(REPO_ROOT).as_posix()} ({len(rows)} rows)")
+    print("D3 negative reserves: PASS")

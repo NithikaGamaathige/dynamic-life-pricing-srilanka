@@ -618,3 +618,7 @@ from it). Values are Both / Male / Female unless stated.
 - D2 reserve checks: recursion and retrospective formula agree with the D1 prospective reserves
   on all 100 paths (≤ 8.3e-17); prospective ≠ retrospective at 1.01 × P (shown), as theory
   requires. No new output. Protocol §9.
+- D3 negative reserves: `results/tables/negative_reserve_scan.csv` (888 of 12,384 scanned
+  policies; entry ages 18–27, terms ≤ 15); none on the grid. Decision: environment uses grid
+  policies only; liability floored at zero (`liability_reserve`) if an affected policy is
+  ever added. Open issue #4 resolved. Protocol §9.
