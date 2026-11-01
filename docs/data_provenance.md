@@ -631,3 +631,4 @@ from it). Values are Both / Male / Female unless stated.
   θ values 1.08 / 1.48 taken from the motivation evidence (results/motivation/headline_numbers.csv); no new external data.
 - E2 (1 Nov 2026): `results/tables/static_failure_channels.csv` from `src/baseline/check_static_failure.py`; derived from the E1 table, no new external data.
 - E3 (1 Nov 2026): `results/tables/first_order_bound.csv` and `results/figures/first_order_bound.png` from `src/baseline/first_order_bound.py`; derived from the E1 table, no new external data.
+- E4 (1 Nov 2026): `results/tables/shortfall_path.csv` and `results/figures/shortfall_path.png` from `src/baseline/shortfall_path.py`; derived from the frozen baseline and the E1 shock, no new external data.

@@ -520,3 +520,29 @@ Results:
 Framing decision: L′(1)(θ − 1) is reported as a first-order approximation, NOT a bound. The
 concavity behind the overstatement is observed numerically, not proven. The proposition's claims
 stay at sign, decomposition and monotonicity. The global lower bound in (θ − 1) remains disclaimed.
+
+**E4 — Reserve shortfall path (1 Nov 2026).** `src/baseline/shortfall_path.py` rolls the expected
+fund forward under the shocked basis (as in D4, with q′ and the frozen P). It compares the fund
+with the reserve the static insurer books, R_t = ₜp′ₓ·ₜV: the shocked in-force times the basis
+reserve. SF_t = R_t − F′_t, in year-t money, plus PV at issue.
+
+Outputs: `results/tables/shortfall_path.csv` (504 rows: Male 40/20, α = 0.5/0.6/0.7/1.0, both
+windows, θ = 1.00/1.08/1.48; 10,000 policies × LKR 1m and per 1,000) and
+`results/figures/shortfall_path.png` (α = 0.6).
+
+Checks:
+- θ = 1 gives zero shortfall at every date;
+- the shortfall is zero at issue, and up to 1 Jan 2021 for the 2021 window;
+- the PV of the expiry shortfall equals the E1 L(θ) exactly.
+
+Headline (α = 0.6), shortfall in year-t money:
+
+| θ | Full term, 2022 | Full term, 2032 | Full term, 2039 | 2021 only, 2022 | 2021 only, 2039 |
+|---|---|---|---|---|---|
+| 1.08 | LKR 4.0m (13% of R) | 37.0m (36%) | 99.8m | 1.3m (4%) | 5.6m |
+| 1.48 | 23.9m (76%) | 220.7m | 594.0m | 7.8m (25%) | 33.6m |
+
+Decisions: shocked in-force × basis ₜV; year-t money plus a PV column; headline policy, 4 α,
+3 θ; a two-panel figure with the no-shock reserve for scale. This is a deterministic expected
+path and the reference for the Phase 4 stochastic mean. "Shortfall" is not insolvency: starting
+capital is set later, using Stage F.
