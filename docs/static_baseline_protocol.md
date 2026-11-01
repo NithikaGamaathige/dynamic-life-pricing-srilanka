@@ -480,3 +480,20 @@ Headline (Male 40/20, α = 0.6), as expected loss per 1,000 and share of expecte
 |---|---|---|
 | 1.08 | 1.781 (7.9%) | 0.100 (0.4%) |
 | 1.48 | 10.598 (47.2%) | 0.599 (2.7%) |
+
+**E2 — Checks of the proven properties (1 Nov 2026).** `src/baseline/check_static_failure.py`
+reads the E1 table, confirms it equals a fresh calculation, and checks on all 80 curves
+(2 sexes × 4 α × 5 policies × 2 windows):
+- L(1) = 0 (largest |L(1)| is 1.4e-17);
+- both channels are > 0 for every θ > 1;
+- L(θ) is strictly increasing on the grid.
+
+All hold. Channel shares at θ = 1.08 and 1.48 are in `results/tables/static_failure_channels.csv`
+(160 rows). Extra death benefits give 90–99.9% of L. Lost premiums give 0.15% (Female 20/30) to
+9.9% (Male 60/10). For the headline policy the split is 98.6% / 1.4% (full term) and 97.9% / 2.1%
+(2021).
+
+Observation, not part of the proposition and not asserted: L(θ) is concave on every full-term
+curve and an exact straight line on every one-year (2021) curve. With a single shocked year, A¹′
+and ä′ are linear in θ. Decisions: separate checker; channel shares saved only at the two labelled
+θ values; curvature reported as an observation.

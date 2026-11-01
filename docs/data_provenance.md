@@ -629,3 +629,4 @@ from it). Values are Both / Male / Female unless stated.
   `reserve_negative_example.png` produced by `src/baseline/reserve_figures.py`; no new external data.
 - E1 (1 Nov 2026): `results/tables/static_failure_L_theta.csv` from `src/baseline/static_failure_check.py`;
   θ values 1.08 / 1.48 taken from the motivation evidence (results/motivation/headline_numbers.csv); no new external data.
+- E2 (1 Nov 2026): `results/tables/static_failure_channels.csv` from `src/baseline/check_static_failure.py`; derived from the E1 table, no new external data.
