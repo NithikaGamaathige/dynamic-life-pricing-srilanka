@@ -625,3 +625,5 @@ from it). Values are Both / Male / Female unless stated.
 - D4 portfolio cash flows: `results/tables/expected_cashflows.csv` (1,900 rows) from
   `src/baseline/portfolio_cashflows.py`; expected fund = aggregate reserve on all 100 frozen
   premiums; shown for 10,000 policies × LKR 1m (presentation only). Protocol §9.
+- D5 (1 Nov 2026): reserve figures `results/figures/reserve_paths_grid.png`, `reserve_by_alpha.png`,
+  `reserve_negative_example.png` produced by `src/baseline/reserve_figures.py`; no new external data.

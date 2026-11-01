@@ -444,3 +444,14 @@ tables shown for N = 10,000 policies of LKR 1,000,000 each (presentation only). 
 skeleton of the environment's yearly accounting; the environment replaces expected deaths with
 simulated ones and adds the shocks, so any fund-minus-reserve gap there comes only from claim
 randomness or the shock.
+
+**D5 — Reserve figures (1 Nov 2026).** `src/baseline/reserve_figures.py` writes three PNGs to
+`results/figures/`: `reserve_paths_grid.png` (5 grid policies, male and female),
+`reserve_by_alpha.png` (Male 40/20, α = 0.5/0.6/0.7 plus the α = 1.0 population reference) and
+`reserve_negative_example.png` (Male 21/10, negative reserve, lowest −0.078 per 1,000 in 2024,
+against Male 30/10, with the D3 floored liability). Decisions: these three figures; the horizontal
+axis is the calendar year (the reserve at duration t is valued on 1 January 2019 + t), with
+2019–22 shaded as the shock years (Easter 2019, COVID 2020–21, economic crisis 2022). The shading
+is context only: the static reserves are computed on the central mortality path and do not react
+to the shocks. Before drawing, the script checks the plotted grid reserves against `reserves.csv`
+(D1). Reruns produce byte-identical PNGs.
