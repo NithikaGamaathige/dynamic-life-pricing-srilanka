@@ -627,3 +627,5 @@ from it). Values are Both / Male / Female unless stated.
   premiums; shown for 10,000 policies × LKR 1m (presentation only). Protocol §9.
 - D5 (1 Nov 2026): reserve figures `results/figures/reserve_paths_grid.png`, `reserve_by_alpha.png`,
   `reserve_negative_example.png` produced by `src/baseline/reserve_figures.py`; no new external data.
+- E1 (1 Nov 2026): `results/tables/static_failure_L_theta.csv` from `src/baseline/static_failure_check.py`;
+  θ values 1.08 / 1.48 taken from the motivation evidence (results/motivation/headline_numbers.csv); no new external data.

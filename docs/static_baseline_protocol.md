@@ -455,3 +455,28 @@ axis is the calendar year (the reserve at duration t is valued on 1 January 2019
 is context only: the static reserves are computed on the central mortality path and do not react
 to the shocks. Before drawing, the script checks the plotted grid reserves against `reserves.csv`
 (D1). Reruns produce byte-identical PNGs.
+
+**E1 — Shocked basis and L(θ) (1 Nov 2026).** `src/baseline/static_failure_check.py` sets
+q′_k = min(θ·q_k, 1) inside a window and keeps the frozen premium P (C7). It computes
+L(θ) = S·A¹′ − P·ä′ = S·ΔA + P·|Δä| and writes `results/tables/static_failure_L_theta.csv`
+(8,080 rows). Decisions:
+- Windows: full term (sustained shock, the setting of the proposition) and 2021 only (policy year
+  k = 2). 2020 is not shocked because 2020 all-cause mortality fell (crude death rate 6.7 → 6.0).
+- θ grid: 1.00–2.00 in steps of 0.01.
+- θ = 1.08 is the evidence value: the annual 2021 all-cause multiplier, range 1.077–1.102.
+- θ = 1.48 is labelled a stress value only. It is the peak-week (Aug 2021) multiplier, itself a
+  floor, applied to a whole year. No observed year reached it.
+- Scope: adopted basis, α = 0.5/0.6/0.7 and 1.0, all 10 grid policies, i = 9%.
+
+Checks:
+- the cap at 1 is never reached (max θ·q = 0.0596);
+- L(1) = 0;
+- the two channels add up to L;
+- the 2021 window shocks exactly one year.
+
+Headline (Male 40/20, α = 0.6), as expected loss per 1,000 and share of expected premiums:
+
+| θ | Full term | 2021 only |
+|---|---|---|
+| 1.08 | 1.781 (7.9%) | 0.100 (0.4%) |
+| 1.48 | 10.598 (47.2%) | 0.599 (2.7%) |
