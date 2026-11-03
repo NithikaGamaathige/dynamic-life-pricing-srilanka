@@ -687,3 +687,33 @@ supervisor decisions (§10). Nothing below changes a locked Stage A decision exc
 | G1 | Delete the outputs, rerun | **Nothing deleted**: backup outside the repo, rerun in place, rewrite check, SHA-256 manifest | The same test without deleting any work | §9 (G1) |
 | G2 | Run order of 5 scripts | Run order of 20 scripts, encoded in `src/baseline/run_phase2.py` | The module layout grew (B1) | §9 (G1), README |
 | All | — | Monte Carlo steps (C1 P_mc, F2, F3) and the figures are byte-reproducible only with the pinned `.venv` (numpy 2.4.6, matplotlib 3.11.0) | NumPy guarantees identical random streams only within a version | §9 (F2, G1) |
+
+## 12 · Supervisor note (G3)
+
+**One paragraph for Prof. Perera:**
+
+> The static baseline prices n-year level-premium term assurance on 1 January 2019 by the net
+> equivalence principle. It uses the Phase 1 Lee–Carter basis read along cohort diagonals, insured
+> mortality α·q (α = 0.5–0.7, an openly assumed proxy range, with α = 1 as a population reference),
+> and a flat 9% rate (the 2010–18 T-bill mean), with no loadings, so that any loss is attributable
+> to mortality alone. The engine is checked against closed forms and identities. The three reserve
+> methods agree, and the frozen premiums (`models/static_baseline.json`, fingerprinted to the
+> mortality basis) reproduce byte for byte on a full rerun. The headline premium is 2.288 per 1,000
+> for Male 40/20 at α = 0.6. On this basis the Static-Failure Proposition holds numerically on
+> every policy:
+> - L(1) = 0, both loss channels are positive, and L rises with θ.
+> - Extra death benefits are 90–99.9% of the loss.
+> - The linear formula L′(1)(θ − 1) is a first-order approximation, not a bound: it is exact for a
+>   one-year shock and overstates a sustained loss by under 3% at θ = 1.48.
+>
+> Duration matters more than intensity. A sustained 8% shock costs about 7.9% of expected premiums
+> and outruns 99.5% no-shock capital (LKR 28m for 10,000 policies of LKR 1m) by 2032. A one-year
+> 2021 shock of the same size costs about 0.4% and is around 0.1 SD of random claim noise. So H1
+> is kept as pre-registered, with a recorded prediction that it may fail for the one-year
+> scenario, and Phases 4–5 use at least 1,000 seeds per scenario. These results describe the
+> deterministic model only. They make no claim about any real insurer, about insolvency (H1,
+> Phase 4) or about dynamic pricing being better (Phases 4–5).
+
+**Approval.** The decisions in §10 were discussed with Prof. Perera on 3 November 2026, and he
+approved them verbally. No written approval was requested. This note summarises the results
+those decisions rest on.
