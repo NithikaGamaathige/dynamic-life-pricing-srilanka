@@ -546,3 +546,29 @@ Decisions: shocked in-force × basis ₜV; year-t money plus a PV column; headli
 3 θ; a two-panel figure with the no-shock reserve for scale. This is a deterministic expected
 path and the reference for the Phase 4 stochastic mean. "Shortfall" is not insolvency: starting
 capital is set later, using Stage F.
+
+**F1 — Loss variance and portfolio noise (3 Nov 2026).** `src/baseline/loss_distribution.py`
+computes Var(L₀) for the 40 adopted-basis frozen premiums (10 policies × α 0.5/0.6/0.7/1.0,
+i = 9%) two ways:
+- direct enumeration over K;
+- Hattendorf: Σ v^{2(t+1)} ₜpₓ q_t(1−q_t)(S − V_{t+1})².
+
+They agree to 4.4e-16 (required: 1e-10), and E[L₀] = 0. Portfolio noise for N independent lives
+is √N·SD(L₀), reported as SD ÷ EPV premiums, because the mean is 0 and a CV is undefined.
+Headline (Male 40/20, α = 0.6): one-life SD is 102.4 per 1,000, 4.6 × EPV premiums. The
+portfolio SD is 45.6% / 14.4% / 4.6% / 1.4% / 0.5% of EPV premiums at N = 100 / 1k / 10k /
+100k / 1m.
+
+Indicative signal-to-noise: the N at which the E1 shock loss equals k SD of noise is
+k²·Var(L₀)/L(θ)². This is an issue-date PV comparison only, not year-by-year detection.
+Headline, N for 2 SD:
+- sustained θ = 1.08: 13,223;
+- sustained θ = 1.48: 373;
+- 2021-only θ = 1.08: 4.2 million;
+- 2021-only θ = 1.48: 116,965.
+
+Across all 10 policies (α 0.5–0.7), 2021-only θ = 1.08 needs 0.4–38 million policies. A
+one-year 2021-type shock is small against random claim noise at realistic book sizes; sustained
+shocks are not.
+
+Outputs: `results/tables/loss_variance.csv`, `portfolio_noise.csv`, `shock_vs_noise.csv`.
