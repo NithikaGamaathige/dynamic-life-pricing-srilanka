@@ -613,3 +613,30 @@ Indicative comparison with E4 (headline, N = 10,000):
 Open issue #5 (capital and portfolio size for the environment) is now informed but NOT decided;
 it is decided with the supervisor in the environment phase. Outputs:
 `results/tables/ruin_no_shock.csv`, `capital_no_shock.csv`.
+
+## 10 · Supervisor review of Phase 2 results and decisions (3 Nov 2026)
+
+Prof. Perera reviewed the Stage E/F results and approved the decisions below. This section
+supersedes the "Open issues" table in §7 for issues #2, #3 and #5. Earlier text is kept unchanged.
+
+| # | Decision | Reason |
+|---|---|---|
+| 10.1 (issue #5) | Environment book: N = 10,000 policies of LKR 1m (Male 40/20 headline). Starting capital = the 99.5% no-shock level from F3 (≈ 2.75 portfolio SDs, LKR 28.3m, 12.6% of EPV premiums). N = 100,000 as a sensitivity run. Ruin = surplus < 0 at a year-end. | 99.5% is the standard risk-based-capital calibration. At that level the baseline fails 0.5% of the time without a shock, so extra insolvency in a shocked run is shock-driven, not noise. N = 10,000 keeps all Phase 2 numbers comparable. |
+| 10.2 (issue #3) | The baseline stays the central-path premium (C7, unchanged). P_mc is a diagnostic only. | It matches deterministic-table practice. On the adopted basis the Jensen gap is ≤ 0.6% (headline 0.07%). Condition: if the environment simulates random k(t), results must report the Jensen loss in no-shock runs. It is negligible on the adopted basis but material on the sensitivity basis (up to 13%, headline 2.0%). |
+| 10.3 (issue #2) | α = 0.5–0.7 kept as an openly assumed, unsourced sensitivity range. Practitioner evidence (e.g. SLIC experience, subject to confidentiality) to be sought later. | α changes the size of results, not their direction. Not to be cited: the Bangladesh "50–70%" claim. |
+| 10.4 | H1 is kept exactly as pre-registered. See the prediction note below. | Changing a pre-registered hypothesis after seeing related evidence would weaken the pre-registration. A failed H1 is an informative result. |
+| 10.5 | Phase 4–5 comparisons use many seeds per scenario (≥ 1,000 simulated books), and dynamic-vs-static differences are reported with confidence intervals. | F1/F2: a one-year 2021 shock at θ = 1.08 is ≈ 0.1 SD of claim noise at N = 10,000. With few seeds, luck cannot be separated from skill. |
+| 10.6 | Phase T: L′(1)(θ − 1) is described as a first-order APPROXIMATION, not a bound. Claims stay at sign, decomposition and monotonicity. | E3: L is concave for sustained shocks (the line overstates L: < 0.5% at θ = 1.08, < 3% at 1.48) and exactly linear for one-year shocks. Proving concavity is open-ended and off the timeline. |
+| 10.7 | Plan deviations confirmed: the short shock window is 2021 only (2020 mortality fell); θ = 1.48 is a stress value only (peak-week multiplier, a floor). | Both follow the motivation evidence. |
+| 10.8 | Environment interest: flat 9% in the cash flows for the main runs; macro variables are observed by the agent. A T-bill-linked stochastic rate is an optional extension. | It isolates the mortality channel (Phase T, frozen baseline). The examiner question "why observe macro variables?" is to be answered in the environment design (e.g. regime signal, 2022). |
+| 10.9 | Remaining non-Phase-2 items (DCS threshold wording, preprint/Dong citation, title wording) are deferred to the writing stage. | Not needed for implementation. |
+
+**H1 prediction note (written before any Phase 4 run).** Phase 2 deterministic evidence predicts
+the following, with capital at the 99.5% no-shock level and N = 10,000:
+- one-year 2021-type shock at θ = 1.08: the static shortfall (E4: about LKR 1.3m in 2022) is
+  under 5% of the capital (F3: LKR 28.3m), so H1 may FAIL for this scenario;
+- sustained θ = 1.08 shock: the shortfall (E4: LKR 37.0m by 2032) exceeds the capital, so H1 is
+  expected to hold.
+
+This note records the expectation. It does not change H1 or the scenarios, and Phase 4 tests H1
+as pre-registered.
