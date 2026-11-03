@@ -658,3 +658,32 @@ The fingerprints are saved in `results/phase2_manifest.sha256`, so later phases 
 read the tagged Phase 2 outputs. Environment: the pinned `.venv` (numpy 2.4.6, matplotlib 3.11.0).
 The Monte Carlo steps (C1 P_mc, F2, F3) and the figures are byte-reproducible only within those
 versions.
+
+## 11 · As executed: departures from the Phase 2 plan
+
+Every place where Phase 2 as run differs from the written plan
+(Phase2_Static_Premium_and_Reserves_Plan.docx). Details are in the step notes (§9) and the
+supervisor decisions (§10). Nothing below changes a locked Stage A decision except where stated.
+
+| Step | Plan said | As executed | Reason | Recorded |
+|---|---|---|---|---|
+| A3 | Central i = 6%, sensitivities 4% / 8% | Central i = 9%, sensitivities 6% / 12% | 2010–18 T-bill mean ≈ 8.9%; a lower rate would be a hidden margin, contradicting the net basis (A4). Supervisor approved 30 Oct 2026 | §3, §7 |
+| B1 | 7 modules | 21 modules (separate checkers, figure scripts, runner) | Each step is checked independently; later steps never require re-pasting earlier files | §9 |
+| C1 | 80 premiums (i-sensitivity 4% / 8%) | 100 premiums: adds the α = 1.0 reference rows; i-sensitivity 6% / 12%; adds a P_mc diagnostic column (random k) | α = 1.0 reference decided in A5; P_mc quantifies open issue #3 (Jensen) | §9 (C1), §10.2 |
+| C3 | Compare with the 2019 period column | Compares with actual 2018 period rates, as a comparison only | 2018 is the basis jump-off year: the last observed rates, with no projected improvement | §9 (C3) |
+| C4 | Cap improvement at ages 15–29 | Two methods: A (cap ages 15–29 at the observed rate) and D (all ages fade to 1.5% a year) | D tests the whole improvement assumption, not only young ages | §9 (C4) |
+| C6 | Two figures | Three figures (adds the C4 sensitivity); premium by age uses a fixed 10-year term; log scale | The fixed term isolates the age effect; a log scale shows the young and old ages together | §9 (C6) |
+| C7 | JSON includes the code commit | JSON holds SHA-256 fingerprints of the basis files, the C1 CSV and the code (line endings normalised); no commit or timestamp | A commit hash or timestamp would stop byte-identical reruns (G1) | §9 (C7) |
+| D3 | Confirm the prototype scan | Scan run and saved (`negative_reserve_scan.csv`); floor rule max(ₜV, 0) for the environment's liability; signed reserves kept for all checks | As planned; the headline policies are unaffected | §9 (D3) |
+| D4 | `expected_cashflows_<sex>.csv`, headline policy | One `expected_cashflows.csv` for every frozen premium; shown for N = 10,000 × LKR 1m; separate script `portfolio_cashflows.py` | One table covers all policies; checks run per unit sum assured | §9 (D4) |
+| D5 | Grid paths and headline by α | Three figures (adds the D3 negative-reserve example); calendar-year axis with 2019–22 shaded | Shows the negative-reserve finding; places the reserve against the shock years | §9 (D5) |
+| E1 | Short window 2020–2021; θ grid plus 1.08 and 1.48 | Short window **2021 only**; θ = 1.48 labelled a **stress** value; scope = adopted basis, 4 α, 10 policies | 2020 all-cause mortality fell; 1.48 is a peak-week multiplier (a floor), never observed as an annual rate | §9 (E1), §10.7 |
+| E2 | Check sign, channels, monotonicity | As planned, plus curvature reported as an observation (not asserted): concave for the full term, exactly linear for one year | Unplanned finding that shapes E3 | §9 (E2) |
+| E3 | "First-order bound" | Reported as a first-order **approximation**, not a lower bound; exact slope formula, checked numerically | The line lies above the exact loss for sustained shocks (it overstates it) | §9 (E3), §10.6 |
+| E4 | Required reserve N·ₜpₓ·ₜV | Required reserve = **shocked** in-force × basis ₜV; year-t money plus a PV column; 4 α | It is the reserve the static insurer actually books; PV at expiry = L(θ) links back to E1 | §9 (E4) |
+| F1 | One policy; CV against N | 40 policies; CV replaced by SD ÷ EPV premiums (the mean is 0); adds an indicative shock-vs-noise table | The CV is undefined at zero mean; the shock-vs-noise table links Stages E and F | §9 (F1) |
+| F2 | Simulate N Bernoulli lives; basis only | Binomial deaths per year (statistically identical); 10 cases including shocks; 20,000 runs × N = 10,000 | Same distribution, about 10,000× faster; the shocked cases also test Stage E | §9 (F2) |
+| F3 | Ruin = fund negative | Ruin = surplus (assets − booked reserve) < 0; adds solved capital at 5% / 1% / 0.5% ruin; capital earns 9% | The usual solvency test; gives the environment its capital input directly | §9 (F3), §10.1 |
+| G1 | Delete the outputs, rerun | **Nothing deleted**: backup outside the repo, rerun in place, rewrite check, SHA-256 manifest | The same test without deleting any work | §9 (G1) |
+| G2 | Run order of 5 scripts | Run order of 20 scripts, encoded in `src/baseline/run_phase2.py` | The module layout grew (B1) | §9 (G1), README |
+| All | — | Monte Carlo steps (C1 P_mc, F2, F3) and the figures are byte-reproducible only with the pinned `.venv` (numpy 2.4.6, matplotlib 3.11.0) | NumPy guarantees identical random streams only within a version | §9 (F2, G1) |

@@ -637,3 +637,4 @@ from it). Values are Both / Male / Female unless stated.
 - F3 (3 Nov 2026): `results/tables/ruin_no_shock.csv` and `capital_no_shock.csv` from `src/baseline/ruin_table.py` (seed (20261103, 3), numpy 2.4.6); simulated, no new external data.
 - 3 Nov 2026: supervisor-approved Phase 2 decisions and the H1 prediction note recorded in `docs/static_baseline_protocol.md` §10 (no data change).
 - G1 (3 Nov 2026): Phase 2 rerun by `src/baseline/run_phase2.py`; all 25 outputs byte-identical; fingerprints in `results/phase2_manifest.sha256`.
+- G2 (3 Nov 2026): documentation finished — protocol §11 (departures from the plan), README status and Phase 2 reproduce steps, CLAUDE.md Phase 2 section; no data change.

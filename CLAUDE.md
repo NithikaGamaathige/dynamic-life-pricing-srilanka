@@ -75,3 +75,17 @@ their printed output / generated files instead.
 - When adding a new external dataset, add an entry to `docs/data_provenance.md`
   following the existing per-source format (publisher, indicator, coverage, source
   URL, accessed date, repo path, used for, validation, caveats).
+
+## Phase 2 — static baseline (complete, frozen)
+
+- Code in `src/baseline/`; protocol in `docs/static_baseline_protocol.md` (decisions §1–§7, step
+  notes §9, supervisor decisions §10, departures from the plan §11).
+- Verify Phase 2 with `python src/baseline/run_phase2.py` from the repository root inside the pinned
+  `.venv`. It reruns all 20 scripts in order, deletes nothing, and confirms that all 25 outputs are
+  byte-identical (fingerprints in `results/phase2_manifest.sha256`).
+- Later phases must read the static premium ONLY through `freeze_baseline.static_premium(...)` /
+  `load_static_baseline()`. These refuse to run if the mortality basis has changed. Never recompute
+  or edit the static baseline in later phases; any change is a dated protocol amendment.
+- Environment inputs decided in §10: N = 10,000 policies of LKR 1m, starting capital at the 99.5%
+  no-shock level (F3), ruin = surplus < 0, flat i = 9% in the cash flows, ≥ 1,000 seeds per scenario.
+- Monte Carlo outputs and figures are reproducible only with the pinned numpy 2.4.6 / matplotlib 3.11.0.
