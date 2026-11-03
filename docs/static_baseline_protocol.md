@@ -572,3 +572,19 @@ one-year 2021-type shock is small against random claim noise at realistic book s
 shocks are not.
 
 Outputs: `results/tables/loss_variance.csv`, `portfolio_noise.csv`, `shock_vs_noise.csv`.
+
+**F2 — Monte Carlo check (3 Nov 2026).** `src/baseline/monte_carlo_check.py` simulates N = 10,000
+policies of LKR 1m, 20,000 runs per case. Deaths are drawn each year as
+D_t ~ Binomial(in force_t, q_t), which is statistically identical to independent Bernoulli lives
+and is the form the environment's claims module will use. Seed 20261103, logged, with one
+SeedSequence stream per case.
+
+Ten cases: Male 40/20 and Male 60/10, α = 0.6, adopted basis, i = 9%. Each was run with no shock
+and with θ = 1.08 / 1.48 in the full-term and 2021 windows. Pass rule:
+- simulated mean within 3 SE of the exact mean (0 on the basis, N·L(θ) under a shock);
+- simulated SD within 2% of the exact SD (F1 method with the shocked q).
+
+All cases pass: largest |z| 1.56, largest SD difference 1.04%.
+
+Results depend on the NumPy version (draws are reproducible only within a version). The pinned
+numpy 2.4.6 must be used for byte-identical reruns. Output: `results/tables/monte_carlo_check.csv`.
