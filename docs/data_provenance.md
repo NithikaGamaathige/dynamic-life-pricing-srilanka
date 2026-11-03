@@ -639,3 +639,4 @@ from it). Values are Both / Male / Female unless stated.
 - G1 (3 Nov 2026): Phase 2 rerun by `src/baseline/run_phase2.py`; all 25 outputs byte-identical; fingerprints in `results/phase2_manifest.sha256`.
 - G2 (3 Nov 2026): documentation finished — protocol §11 (departures from the plan), README status and Phase 2 reproduce steps, CLAUDE.md Phase 2 section; no data change.
 - G3 (3 Nov 2026): supervisor note added as protocol §12; decisions in §10 approved verbally by Prof. Perera on 3 Nov 2026; no data change.
+- G4 (3 Nov 2026): Phase 2 checkpoint, annotated tag `phase2-static-baseline`; final rerun passed; baseline fingerprint recorded in protocol §12.

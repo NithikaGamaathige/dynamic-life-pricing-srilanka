@@ -717,3 +717,13 @@ supervisor decisions (§10). Nothing below changes a locked Stage A decision exc
 **Approval.** The decisions in §10 were discussed with Prof. Perera on 3 November 2026, and he
 approved them verbally. No written approval was requested. This note summarises the results
 those decisions rest on.
+
+**G4 — Checkpoint (3 Nov 2026).** Phase 2 is tagged `phase2-static-baseline` (annotated), placed on
+the commit that adds this note. The final rerun before tagging (`run_phase2.py`) passed: all 25
+outputs were byte-identical and git status was clean. The frozen baseline is linked to the tag in
+both directions without changing the file (C7 keeps commits and tags out of it so reruns stay
+byte-identical):
+- tag → file: the tagged commit contains `models/static_baseline.json` with SHA-256
+  (line endings normalised) `b51e0959e8de9d8cf6cca7d05998c6aa6039fba741c495d5eaf0a92114db72c8`, as listed in `results/phase2_manifest.sha256`;
+- file → tag: this fingerprint identifies the tag that later phases build on.
+Phase 3 must check this fingerprint before using the baseline.
