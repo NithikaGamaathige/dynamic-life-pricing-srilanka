@@ -636,3 +636,4 @@ from it). Values are Both / Male / Female unless stated.
 - F2 (3 Nov 2026): `results/tables/monte_carlo_check.csv` from `src/baseline/monte_carlo_check.py` (seed 20261103, numpy 2.4.6); simulated, no new external data.
 - F3 (3 Nov 2026): `results/tables/ruin_no_shock.csv` and `capital_no_shock.csv` from `src/baseline/ruin_table.py` (seed (20261103, 3), numpy 2.4.6); simulated, no new external data.
 - 3 Nov 2026: supervisor-approved Phase 2 decisions and the H1 prediction note recorded in `docs/static_baseline_protocol.md` §10 (no data change).
+- G1 (3 Nov 2026): Phase 2 rerun by `src/baseline/run_phase2.py`; all 25 outputs byte-identical; fingerprints in `results/phase2_manifest.sha256`.

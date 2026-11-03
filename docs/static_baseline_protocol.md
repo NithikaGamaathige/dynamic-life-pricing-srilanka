@@ -640,3 +640,21 @@ the following, with capital at the 99.5% no-shock level and N = 10,000:
 
 This note records the expectation. It does not change H1 or the scenarios, and Phase 4 tests H1
 as pre-registered.
+
+**G1 — Reproducibility check (3 Nov 2026).** `src/baseline/run_phase2.py` fingerprints the 25
+Phase 2 outputs (16 tables, 8 figures, `models/static_baseline.json`) and backs them up outside
+the repository. It then reruns the 20 Phase 2 scripts in order from the repository root:
+assumptions → mortality_input → life_functions → check_life_functions → static_premium →
+check_premium_grid → cohort_vs_period → improvement_sensitivity → premium_figures →
+freeze_baseline → reserves → portfolio_cashflows → reserve_figures → static_failure_check →
+check_static_failure → first_order_bound → shortfall_path → loss_distribution →
+monte_carlo_check → ruin_table.
+
+It confirms every output was rewritten and is byte-identical to the committed version (text files
+compared with LF line endings). Result: PASS, with git status clean for all outputs. Nothing was
+deleted: the rerun overwrites in place after a backup.
+
+The fingerprints are saved in `results/phase2_manifest.sha256`, so later phases can confirm they
+read the tagged Phase 2 outputs. Environment: the pinned `.venv` (numpy 2.4.6, matplotlib 3.11.0).
+The Monte Carlo steps (C1 P_mc, F2, F3) and the figures are byte-reproducible only within those
+versions.
