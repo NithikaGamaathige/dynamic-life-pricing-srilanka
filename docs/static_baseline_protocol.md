@@ -588,3 +588,28 @@ All cases pass: largest |z| 1.56, largest SD difference 1.04%.
 
 Results depend on the NumPy version (draws are reproducible only within a version). The pinned
 numpy 2.4.6 must be used for byte-identical reruns. Output: `results/tables/monte_carlo_check.csv`.
+
+**F3 — No-shock ruin table and capital (3 Nov 2026).** `src/baseline/ruin_table.py` simulates the
+two F2 policies (Male 40/20, Male 60/10; α = 0.6, adopted, i = 9%) for N = 1k / 10k / 100k,
+100,000 runs each, with binomial deaths, no shock, and seed SeedSequence((20261103, 3)). Capital u
+is invested at 9% and held to expiry.
+
+Ruin: assets u(1+i)^t + F_t fall below the booked reserve IN_t·ₜV at some year-end. Because u
+grows at i, ruin ⇔ u < U with U = max_t[−(F_t − IN_t ₜV)v^t]. This shortcut is verified against
+the explicit year-by-year test.
+
+Results:
+- With u = 0, ruin probability is about 79–82% (the net premium has no margin).
+- 99.5% capital ≈ 2.7–2.9 portfolio SDs.
+- For 10,000 × LKR 1m: Male 40/20 needs LKR 28.3m (12.6% of EPV premiums); Male 60/10 needs
+  59.5m (7.8%).
+- As a share of EPV premiums the capital falls with N: 42% / 12.6% / 4.0% for Male 40/20 at
+  1k / 10k / 100k.
+
+Indicative comparison with E4 (headline, N = 10,000):
+- the sustained θ = 1.08 shortfall (37m by 2032) exceeds the 99.5% no-shock capital;
+- the 2021-only shortfall (1.3m) is under 5% of it.
+
+Open issue #5 (capital and portfolio size for the environment) is now informed but NOT decided;
+it is decided with the supervisor in the environment phase. Outputs:
+`results/tables/ruin_no_shock.csv`, `capital_no_shock.csv`.

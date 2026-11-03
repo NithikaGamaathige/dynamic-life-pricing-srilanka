@@ -634,3 +634,4 @@ from it). Values are Both / Male / Female unless stated.
 - E4 (1 Nov 2026): `results/tables/shortfall_path.csv` and `results/figures/shortfall_path.png` from `src/baseline/shortfall_path.py`; derived from the frozen baseline and the E1 shock, no new external data.
 - F1 (3 Nov 2026): `results/tables/loss_variance.csv`, `portfolio_noise.csv`, `shock_vs_noise.csv` from `src/baseline/loss_distribution.py`; derived from the frozen baseline and the E1 table, no new external data.
 - F2 (3 Nov 2026): `results/tables/monte_carlo_check.csv` from `src/baseline/monte_carlo_check.py` (seed 20261103, numpy 2.4.6); simulated, no new external data.
+- F3 (3 Nov 2026): `results/tables/ruin_no_shock.csv` and `capital_no_shock.csv` from `src/baseline/ruin_table.py` (seed (20261103, 3), numpy 2.4.6); simulated, no new external data.
