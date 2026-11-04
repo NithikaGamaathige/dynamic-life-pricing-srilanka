@@ -162,8 +162,8 @@ error; θ·α·q never exceeds 1 on the supported policies.
 | Item | Decision |
 |---|---|
 | A5-a Role | **Observed by the agent, independent of mortality and cash flows** in the main runs |
-| Training data | 2000–2018 only, from `data/raw/cbsl/cbsl_macro_annual_2000_2023.csv`. 2019 onward is never used in training |
-| Generator method | Block bootstrap or VAR(1) on 2000–2018, **to be decided with Nithika at step B4** |
+| Training data | 2001–2018 only, from `data/raw/cbsl/cbsl_macro_annual_2000_2023.csv` (2000 is used only to compute the 2001 depreciation rate). 2019 onward is never used in training |
+| Generator method | **Block bootstrap** (B4, 4 Nov 2026): blocks of 3 consecutive real years, uniform start among the 16 possible blocks, the four variables kept together. LKR/USD enters as annual depreciation % (amendment 2, §17) |
 
 **Why.** With flat 9% interest (§10.8) and mortality independent of the economy, the macro variables
 affect nothing in the simulated world. This is a deliberate falsification test: a well-trained agent
@@ -203,13 +203,13 @@ Features, all known on 1 January of year t:
 | # | Feature |
 |---|---|
 | 1 | Time remaining (n − t)/n |
-| 2 | Surplus ratio ρ_t = Surplus_t / u |
+| 2 | Surplus ratio ρ_t = Surplus_t / (u(1 + i)^t): 1 = capital on its no-shock path, 0 = ruin (amendment 1, §17) |
 | 3 | Own-book A/E deaths, year t − 1 (actual ÷ expected on the basis) |
 | 4 | Cumulative own-book A/E since issue |
-| 5 | Moving own-book A/E over the last k years (k = 2 or 3, **fixed at B8**) |
-| 6 | National A/E at the book's ages, year t − 1 (t − 2 in the lag sensitivity) |
+| 5 | Moving own-book A/E over the last 3 years (fewer early in the term) (B8, 4 Nov 2026) |
+| 6 | National A/E at the book's current age ± 5, year t − 1 (t − 2 in the lag sensitivity) (B2, 4 Nov 2026) |
 | 7 | Last year's multiplier m_{t−1} |
-| 8–11 | Macro variables of year t − 1: GDP growth, CCPI inflation, 364-day T-bill, LKR/USD |
+| 8–11 | Macro variables of year t − 1: GDP growth, CCPI inflation, 364-day T-bill, LKR/USD depreciation % (amendment 2, §17) |
 
 | Item | Decision |
 |---|---|
@@ -237,12 +237,18 @@ natural units and runs reproducible.
 
 **For H3.** The mortality signals and the surplus ratio are separate features.
 
-**National deaths in simulation.** Simulated binomially on the WPP population at the book's ages,
-with the population θ; exact details fixed at B2.
+**National deaths in simulation (B2, 4 Nov 2026).** The band is the book's current age ± 5 (11 single
+ages, male). Deaths ~ Binomial(WPP 2018 population at each age, min(θ_pop·q_pop, 1)); expected deaths
+use the central path; exposures are held at 2018 (only the noise level depends on them). About
+4,000 deaths a year at ages 35–45, so the national A/E has an SD of about 1.6%.
 
 **Checks (B8).** dtype float32; inside the declared bounds; no look-ahead.
 
-**Scaling constants (filled at B8, before training):** _pending_.
+**Scaling (B8, 4 Nov 2026).** Time remaining (n − t)/n; surplus ratio as in feature 2; every A/E
+feature as A/E − 1; last multiplier (m_{t−1} − 1)/0.2; macro standardised with the 2001–2018 mean and
+SD (ddof = 1): GDP growth 5.43 / 2.49, CCPI inflation 8.29 / 5.15, T-bill 10.59 / 3.84, LKR/USD
+depreciation 4.36 / 5.24. All features clipped to [−10, 10]; values outside would indicate a bug.
+The national feature is 0 for years before issue (2018 is the basis jump-off).
 
 ## 8 · Reward (A8)
 
@@ -415,9 +421,9 @@ no-shock sensitivity (§4).
 
 | Item | Step |
 |---|---|
-| Macro generator method (bootstrap or VAR(1)) | B4 |
-| National deaths simulation details | B2 |
-| Moving A/E window k (2 or 3) and all scaling constants | B8 |
+| Macro generator method | B4: **decided** 4 Nov 2026 (block bootstrap) |
+| National deaths simulation details | B2: **decided** 4 Nov 2026 (current age ± 5) |
+| Moving A/E window k and all scaling constants | B8: **decided** 4 Nov 2026 (k = 3; §7) |
 | Seed ranges (training vs evaluation) | C2 |
 | Credibility standard for the secondary benchmark | E2 |
 | λ_fair, λ_smooth, C_ruin, shape of Φ, the two reward variants, pathology thresholds | F2 |
@@ -437,7 +443,16 @@ no-shock sensitivity (§4).
 
 ## 17 · Amendments
 
-None yet.
+**Amendment 1 (4 Nov 2026, step B8).** Feature 2 and the shaping potential use
+ρ_t = Surplus_t / (u(1 + i)^t) instead of Surplus_t / u. Reason: with Surplus_t / u a healthy book's
+ratio grows from 1 to about 5.6 by year 20 from interest alone; dividing by u(1 + i)^t keeps "on
+track" at 1 throughout, so the agent and SHAP read solvency the same way at every duration.
+Ruin is unchanged (ρ < 0 ⇔ surplus < 0). Decided with Nithika before any training.
+
+**Amendment 2 (4 Nov 2026, step B4).** The exchange-rate feature is the annual LKR/USD depreciation %,
+not the LKR/USD level, and the macro training data are 2001–2018 (depreciation needs the previous
+year). Reason: the level drifts from 77 to 162 over the data, so a bootstrapped level would jump
+between unrelated years; the rate is stable and comparable. Decided with Nithika before any training.
 
 ## 18 · Supervisor review
 
@@ -476,3 +491,52 @@ i = 9%; N = 10,000 (and 100,000 at α = 0.6). Checks: a changed copy of the base
 all 8 supported configurations load; P equals the frozen premium; reserves equal `reserves.csv`
 (< 1e-15); 0V = nV = 0; S·A¹ = P·ä; headline P = 2.288 per 1,000, capital LKR 28.25m,
 E₀ = LKR 224.5m; 7 unsupported configurations are refused.
+
+**B2 — mortality module (`src/environment/mortality.py`).** Trend paths in three modes: central (the
+Phase 1 forecast), random (random walk with drift; the drift itself drawn once per path from its
+estimation uncertainty) and replay. The book's q = min(θ_ins·α·q_pop, 1), with α applied only through
+`insured_q`. National deaths at the current age ± 5 (decision above). Checks: the central path
+reproduces the frozen insured cohort q for all 8 configurations (max gap 1.1e-16); 40,000 random paths
+match the random walk's mean, variance and E[exp(b·Δk)] (max |z| 1.65); replay exact; the largest book
+q at the largest possible insured shock (1.75) is 0.0365, so the cap is never reached; the WPP band
+total for ages 35–45 is 1,663,798; the simulated national A/E is unbiased at θ = 1 and 1.08 with SD
+1.56% ≈ 1/√E (expected 4,046 deaths, Male 2019).
+
+**B3 — shock module (`src/environment/shocks.py`).** The A4-b mixture and the A7-a basis-risk link.
+Checks on 200,000 draws per term (n = 20 and 10): no-shock share 0.499 / 0.498; start uniform on
+1..n−1; duration uniform on 1..5 (10.4% / 22.3% truncated at the end of the term); θ_pop and β uniform
+on their ranges (means 1.275 and 1.000); exact shock windows; θ_ins − 1 = β(θ_pop − 1); no shock in
+year 0; training never gives θ < 1; replay accepts θ < 1 and refuses bad input. Note: a shock starting
+in the last policy year cannot be responded to (the decision that year sees data only to the year
+before); this follows from the uniform start and is kept.
+
+**B4 — macro module (`src/environment/macro.py`).** Block bootstrap of 2001–2018 (decision above).
+Checks on 50,000 paths of 20 years: every simulated year is an actual 2001–2018 vector; blocks are
+consecutive years; row frequencies match the exact bootstrap weights (max |z| 1.09); the 2022 crisis
+vector is never drawn; standardisation gives mean 0 and SD 1 on the training data.
+
+**B5 — claims module (`src/environment/claims.py`).** Binomial deaths and capped catastrophe deaths
+(E1-a). Checks (20,000 books of 10,000, static premium, α = 0.6): simulated PV loss matches the exact
+mean and SD with no shock and with a sustained θ = 1.08 shock (Male 40/20: exact mean LKR 17.81m,
+the E1 value; Male 60/10: 59.94m), all within the F2 rule (|z| < 3, SD within 2%); invalid q refused;
+catastrophe deaths never exceed the lives in force.
+
+**B6 — accounts module (`src/environment/accounts.py`).** One policy year in the §2 order. Checks:
+m = 1, expected deaths, no shock: asset share = reserve at every year-end on all 8 configurations
+(max gap 4.0e-17 per policy), so surplus = u(1 + i)^t; interest credited before the premium is caught;
+terminal assets are linear in the actions (200 random paths, error < 1e-12); ruin = surplus < 0, and
+zero surplus is not ruin.
+
+**B7 — reward module (`src/environment/reward.py`).** The §8 reward with weights, Φ and C_ruin as
+inputs (values at F2). Checks (with a test Φ only): m_f = 1 exactly with no shock; under a sustained
+θ = 1.08 shock m_f at issue equals the shocked net premium ÷ P (1.0794 for Male 40/20); after a
+one-year shock ends m_f returns to exactly 1; the recovery allowance is positive only with a deficit;
+the static m = 1 is never overcharged; the expected shaping over the truncated binomial support equals
+the full-support sum and a 200,000-draw Monte Carlo mean (|z| < 1), and differs from Φ at the expected
+surplus (the Jensen trap avoided); realised shaping telescopes over 200 episodes (error 2e-16);
+component signs correct.
+
+**B8 — observation builder (`src/environment/observation.py`).** The 11 features of §7 with the scaling
+above. Checks: values equal a hand calculation; no look-ahead for every decision year with lags 1 and 2
+(perturbing any later data leaves the observation unchanged); the national feature is 0 before data
+exist; an on-track book reads surplus 1 and A/E 0; clipping; decision years outside 1..n−1 refused.
