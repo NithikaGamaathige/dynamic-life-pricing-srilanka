@@ -1,0 +1,902 @@
+\# Environment Protocol — InsurancePricingEnv (Phase 3)
+
+
+
+\*\*Status:\*\* DRAFT for supervisor review, 4 November 2026. Not yet locked. Once Prof. Perera has
+
+reviewed it, the protocol is tagged `phase3-env-protocol-locked` (step A12). After that, any change
+
+is recorded in §17 (Amendments) with its date, reason and commit; earlier text is kept.
+
+
+
+\*\*Scope:\*\* the design of `InsurancePricingEnv`, the Gymnasium environment in which the PPO agent is
+
+trained (Phase 3 training) and in which the static baseline and the agent are compared (Phase 4).
+
+Plan: `Phase3\_Gymnasium\_Environment\_Plan.docx` (revised 4 Nov 2026). Decision IDs (A1-a, ...)
+
+match the plan.
+
+
+
+\*\*Rule carried from Phase 2:\*\* the static premium is read ONLY through `static\_premium(...)` /
+
+`load\_static\_baseline()`. Before use, the SHA-256 (LF-normalised) of `models/static\_baseline.json`
+
+must equal `b51e0959e8de9d8cf6cca7d05998c6aa6039fba741c495d5eaf0a92114db72c8`
+
+(`results/phase2\_manifest.sha256`). Nothing in Phase 2 is recomputed or edited.
+
+
+
+\---
+
+
+
+\## 0 · Inputs fixed by Phase 2 (not open here)
+
+
+
+| Item | Value | Source |
+
+|---|---|---|
+
+| Product | n-year level term assurance, single life; premiums annual in advance; benefit at end of year of death; no lapses, expenses or select period | static protocol §1 |
+
+| Issue | 1 January 2019; policy year t = calendar year 2019 + t | §2 |
+
+| Book | N = 10,000 policies of LKR 1m; N = 100,000 as a sensitivity run | §10.1 |
+
+| Capital (99.5% no-shock, F3) | Male 40/20: LKR 28.25m; Male 60/10: LKR 59.49m (N = 10,000), invested at 9% | `capital\_no\_shock.csv` |
+
+| Ruin | Surplus (assets − booked reserve) < 0 at a year-end | §10.1 |
+
+| Interest | Flat 9% in the cash flows | §3, §10.8 |
+
+| Deaths | D\_t \~ Binomial(in-force, q\_t) | F2 |
+
+| Insured mortality | q\_ins = α·q\_pop, α ∈ {0.5, 0.6, 0.7}; shocked q = min(θ·α·q, 1) | §5, §8 |
+
+| Static premium | Central-path net premium. Male 40/20: 2.288 per 1,000; Male 60/10: 11.299 per 1,000 (α = 0.6, adopted, 9%) | C7 |
+
+| EPV premiums of the book at issue (E₀) | Male 40/20: LKR 224.5m; Male 60/10: LKR 758.1m | derived from C7 |
+
+| Random k(t) | If simulated, report the Jensen loss in no-shock runs | §10.2 |
+
+| Shock evidence | θ = 1.08 evidence value (2021 annual); θ = 1.48 stress value only; short window = 2021 only | E1, §10.7 |
+
+| Evaluation seeds | ≥ 1,000 simulated books per scenario in Phases 4–5, with confidence intervals | §10.5 |
+
+| H1 | Kept exactly as pre-registered, with the recorded prediction note | §10.4 |
+
+
+
+\## 1 · Book, product and episode (A1)
+
+
+
+| Item | Decision |
+
+|---|---|
+
+| A1-a Policies supported | Male 40/20 (headline) and Male 60/10. Code is generic; training starts with 40/20 |
+
+| A1-b Contract | \*\*Reviewable premiums on the in-force book:\*\* at each anniversary the premium for every in-force policy may be reset |
+
+| Episode | One closed book of N policies, all issued 1 Jan 2019, run to the end of the term |
+
+| Step | One policy year (annual). Replaces the research plan's 240 monthly steps |
+
+| Config | One object, e.g. `EnvConfig(sex, x, n, alpha, basis, N, capital, i, ...)`; a run is fully described by its config and seed |
+
+
+
+\*\*Why 40/20 and 60/10.\*\* Capital, Monte Carlo checks and premiums exist for both in Phase 2. They give
+
+a low-signal case (about 14 expected deaths a year at α = 0.6) and a higher-signal case (about 90),
+
+so results can show whether they depend on how visible a shock is.
+
+
+
+\*\*Why reviewable premiums.\*\* It keeps every Phase 2 quantity valid and is the setting of the
+
+Static-Failure Proposition: the same lives in force while the shock happens, one insurer locked at P,
+
+the other free to respond. \*\*Stated assumption:\*\* standard Sri Lankan term products have guaranteed
+
+level premiums, so this describes a product design, not current practice. \*\*Limitation:\*\* with no
+
+lapses, premium increases cause no selective lapsation, which flatters the dynamic insurer.
+
+
+
+\*\*Why annual steps.\*\* Premiums are annual and claims are paid at the end of the year. Monthly steps
+
+would need fractional-age assumptions and monthly mortality data that does not exist for Sri Lanka.
+
+
+
+\*\*Check.\*\* Config validated against the frozen grid (`static\_premium` raises for unfrozen
+
+combinations); capital is read from `capital\_no\_shock.csv`, never recomputed.
+
+
+
+\## 2 · Timing and information set (A2)
+
+
+
+Order of events in policy year t:
+
+
+
+| When | What happens |
+
+|---|---|
+
+| 1 January, before the premium | The agent receives observation s\_t, built only from information up to 31 December of year t − 1 |
+
+| 1 January | The agent chooses m\_t; each in-force policy pays m\_t·P·S |
+
+| During the year | Assets earn 9%; mortality q\_t = min(θ\_ins,t·α·q(x + t, k\_t), 1); deaths D\_t \~ Bin(IN\_t, q\_t) |
+
+| 31 December | Claims D\_t·S paid; IN\_{t+1} = IN\_t − D\_t; booked reserve, surplus, ruin test, reward |
+
+
+
+A\_{t+1} = (A\_t + IN\_t·m\_t·P·S)(1 + i) − D\_t·S,  A\_0 = u (capital)
+
+Surplus\_{t+1} = A\_{t+1} − IN\_{t+1}·ₜ₊₁V·S;  ruin at t + 1 ⇔ Surplus\_{t+1} < 0
+
+
+
+| Item | Decision |
+
+|---|---|
+
+| A2-a Year-0 premium | \*\*m₀ = 1 fixed.\*\* Year 0 (2019) is processed inside `reset()`; the agent's first decision is on 1 Jan 2020, using 2019 experience. Episodes have n − 1 agent decisions (19 for 40/20, 9 for 60/10) |
+
+| A2-b Population signal lag | \*\*1 year\*\* in the main runs (year t − 1 known on 1 Jan of year t); \*\*2 years\*\* as a sensitivity run |
+
+
+
+\*\*Why m₀ = 1.\*\* On 1 January 2019 there is no experience. Any m₀ > 1 would be a loading with no
+
+evidence, a hidden margin that the net basis (static protocol A4) excludes. Both insurers start
+
+identical, so every later difference comes from evidence.
+
+
+
+\*\*Why a 1-year lag, with a 2-year sensitivity.\*\* A 1-year lag is the cleanest information assumption.
+
+It is optimistic for Sri Lankan vital statistics, which the 2-year sensitivity measures.
+
+
+
+\*\*Check (D7).\*\* Changing anything dated year t never changes s\_t, only s\_{t+1}.
+
+
+
+\## 3 · Action space (A3)
+
+
+
+| Item | Decision |
+
+|---|---|
+
+| Space | `Box(low=-1, high=1, shape=(1,), dtype=float32)`, rescaled to m = 1 + 0.2·a |
+
+| A3-a Bounds | \*\*\[0.8, 1.2]\*\* |
+
+| A3-b Form | \*\*Absolute:\*\* year-t premium per in-force policy = m\_t·P |
+
+| Invalid actions | Out-of-range actions are clipped; NaN raises an error |
+
+
+
+\*\*Why a multiplier on P.\*\* m = 1 is the static insurer, and the action has the same meaning at every
+
+α. Charging m·P gives E\[L₀] = (1 − m)·P·ä exactly (static protocol B8).
+
+
+
+\*\*Stated fact about the bound.\*\* From E1, a sustained θ = 1.08 shock costs 7.9% of EPV premiums and
+
+θ = 1.48 costs 47% (Male 40/20, α = 0.6). The bound 1.2 can offset sustained 8% shocks but not the
+
+1.48 stress value, so the bound partly determines H2 results.
+
+
+
+\*\*Why absolute.\*\* Simplest to build, and SHAP explains the level directly. Year-to-year stability is
+
+encouraged by the smoothness penalty (§8), not forced by the action.
+
+
+
+\*\*Check.\*\* m = 1 gives exactly P; a = ±1 gives 0.8P and 1.2P.
+
+
+
+\## 4 · Mortality dynamics (A4)
+
+
+
+Three layers, in this order:
+
+
+
+1\. \*\*Trend.\*\* q\_pop(x, t) = 1 − exp(−m\_jump(x)·exp(b(x)(k\_t − k\_2018))), from `load\_k\_model`.
+
+2\. \*\*Insured lives.\*\* α applied only through `insured\_q` (static protocol failure mode §8.3).
+
+3\. \*\*Shocks.\*\* Population multiplier θ\_pop,t from the shock generator; insured multiplier θ\_ins,t from
+
+&#x20;  the basis-risk link (§7); q capped at 1.
+
+
+
+| Item | Decision |
+
+|---|---|
+
+| A4-a Trend | \*\*Central path\*\* (k\_t = Phase 1 central forecast) in the main runs; \*\*random-walk paths\*\* on the adopted basis (drift and σ with drift uncertainty) as a sensitivity run |
+
+| A4-b Training shock generator | \*\*Explicit mixture:\*\* 50% of training books have no shock; 50% have exactly one shock, with start year uniform over the policy years in which the agent acts, duration uniform on {1, …, 5} years (truncated at the end of the term), and θ\_pop \~ Uniform\[1.05, 1.50], constant over the shock |
+
+| A4-c Basis | \*\*Adopted\*\* basis only in training; sensitivity basis kept for a later robustness run |
+
+
+
+\*\*Why a central trend in the main runs.\*\* Quick check, 4 Nov 2026 (scratch calculation, not a repo
+
+output): with no shocks, m ≡ 1 and N = 10,000, no-shock ruin is 0.50% on the central path (matches F3)
+
+and 2.65% with a random trend (Male 40/20); for 60/10 it is 0.52% and 1.12%. F3 capital covers claim
+
+noise only, so with a random trend the "99.5% capital" label would not hold and part of the shocked
+
+ruin would be trend risk, not shock. The central path keeps the §10.1 comparison clean ("extra ruin
+
+is shock-driven"); the random-trend run measures trend risk and the Jensen loss (§10.2: negligible,
+
+≈ 0.06% of EPV premiums for 40/20 in the same check).
+
+
+
+\*\*Why this shock generator.\*\* Sri Lankan history (rough WPP local-trend multipliers, scratch
+
+calculation): 2004 tsunami 1.14 (male 40–59), 1.08 (male 60–69); 2009 war end 1.30 and 1.14; 2021
+
+COVID 1.14 and 1.08. That is about 3 shocks in 22 years, every one lasting a single year. A
+
+history-rate generator (p ≈ 1/7 a year) would put a shock in about 95% of 20-year books, so the agent
+
+would learn a near-permanent margin. The mixture gives enough no-shock books to learn not to
+
+overcharge, and enough sustained shocks to learn a response. \*\*Stated assumptions:\*\* the 50% share,
+
+durations beyond one year, and sizes up to 1.50 go beyond Sri Lankan evidence; they are design
+
+choices. The generator uses no calendar dates and no Phase 4 scenario paths. The θ range includes
+
+the 1.48 stress value as a size, not as a replayed path. The training generator contains no
+
+catastrophe claims (§12); those appear only in Phase 4 scenarios.
+
+
+
+\*\*Required report.\*\* The agent's average multiplier in no-shock books (its implicit loading),
+
+reported against the expected shock cost the generator implies, so that "responds to evidence" is
+
+separated from "charges a margin".
+
+
+
+\*\*Optional sensitivity (if time allows).\*\* The same generator with 75% no-shock books.
+
+
+
+\*\*Observation, not a change.\*\* At ages 40–59 the 2021 multiplier (≈ 1.14) exceeds the all-age
+
+evidence value 1.08. The approved evidence value is unchanged; this is noted for the dissertation.
+
+
+
+\*\*Checks (B2, B3).\*\* The central path reproduces `insured\_cohort\_q` to < 1e-14; the generator's
+
+simulated no-shock share, start years, durations and sizes match the specification within sampling
+
+error; θ·α·q never exceeds 1 on the supported policies.
+
+
+
+\## 5 · Macro variables (A5)
+
+
+
+| Item | Decision |
+
+|---|---|
+
+| A5-a Role | \*\*Observed by the agent, independent of mortality and cash flows\*\* in the main runs |
+
+| Training data | 2000–2018 only, from `data/raw/cbsl/cbsl\_macro\_annual\_2000\_2023.csv`. 2019 onward is never used in training |
+
+| Generator method | Block bootstrap or VAR(1) on 2000–2018, \*\*to be decided with Nithika at step B4\*\* |
+
+
+
+\*\*Why.\*\* With flat 9% interest (§10.8) and mortality independent of the economy, the macro variables
+
+affect nothing in the simulated world. This is a deliberate falsification test: a well-trained agent
+
+should learn to ignore them. If SHAP shows reliance, that is spurious reliance and a finding.
+
+A regime-linked version (crisis raising shock probability or size) remains a possible sensitivity,
+
+only if evidence for the link is found. \*\*Answer to the §10.8 examiner question\*\* ("why observe
+
+macro variables?"): to test whether the agent learns to ignore information that is irrelevant in its
+
+world, and as the hook for a regime-linked extension.
+
+
+
+\*\*Check (B4).\*\* Generator moments match 2000–2018; an assertion fails if any 2019+ value is drawn in
+
+training.
+
+
+
+\## 6 · Balance sheet, liability and ruin (A6)
+
+
+
+| Item | Decision |
+
+|---|---|
+
+| A6-b Liability | \*\*Static-basis reserve for both insurers:\*\* IN\_t·ₜV·S, with ₜV the frozen Phase 2 reserve (`prospective\_reserve`) |
+
+| A6-a After ruin | \*\*Config flag.\*\* Training: the episode ends at ruin. Evaluation: the book runs to the end of the term with the premium \*\*frozen at m = 1 after ruin\*\* |
+
+
+
+\*\*Why the static reserve.\*\* One yardstick for both insurers, so a difference in ruin comes only from
+
+the cash collected. \*\*Stated bias:\*\* the dynamic insurer's true prospective reserve allows for its own
+
+higher expected future premiums and would be lower, so the static yardstick slightly understates its
+
+surplus. The bias works against the dynamic insurer.
+
+
+
+\*\*Why m = 1 after ruin in evaluation.\*\* The trained agent never sees post-ruin states, so its actions
+
+there would be untrained. Freezing the premium gives post-ruin shortfalls a clear convention ("the
+
+premium is frozen at ruin").
+
+
+
+\*\*Checks (B6, D1).\*\* With m ≡ 1, expected deaths and no shock, assets − u(1 + i)^t equals IN\_t·ₜV at
+
+every t (static protocol D4); crediting interest before adding the premium is caught (tested).
+
+
+
+\## 7 · Observation space (A7)
+
+
+
+Features, all known on 1 January of year t:
+
+
+
+| # | Feature |
+
+|---|---|
+
+| 1 | Time remaining (n − t)/n |
+
+| 2 | Surplus ratio ρ\_t = Surplus\_t / u |
+
+| 3 | Own-book A/E deaths, year t − 1 (actual ÷ expected on the basis) |
+
+| 4 | Cumulative own-book A/E since issue |
+
+| 5 | Moving own-book A/E over the last k years (k = 2 or 3, \*\*fixed at B8\*\*) |
+
+| 6 | National A/E at the book's ages, year t − 1 (t − 2 in the lag sensitivity) |
+
+| 7 | Last year's multiplier m\_{t−1} |
+
+| 8–11 | Macro variables of year t − 1: GDP growth, CCPI inflation, 364-day T-bill, LKR/USD |
+
+
+
+| Item | Decision |
+
+|---|---|
+
+| A7-a Mortality signals | \*\*Own book and national\*\* in the main runs; \*\*own book only\*\* as a sensitivity run |
+
+| A7-a Basis risk | \*\*Per-shock factor:\*\* θ\_ins − 1 = β·(θ\_pop − 1), with β \~ Uniform\[0.5, 1.5] drawn once per shock |
+
+| A7-b Memory | \*\*Cumulative and moving A/E features\*\* (4, 5). No recurrent (LSTM) policy |
+
+| A7-c Scaling | \*\*Fixed, hand-chosen constants\*\* so every feature is of order 1, recorded here at B8 before training; no running normalisation |
+
+
+
+\*\*Why both signals.\*\* Own-book A/E at N = 10,000 is very noisy: about 14 expected deaths a year for
+
+40/20, so one year's A/E has an SD of about 26%, and a θ = 1.08 shock moves it about 0.3 SD. National
+
+deaths at the same ages number in the tens of thousands, so the national A/E is precise. A sensible
+
+insurer uses both; the own-only run shows what national data is worth.
+
+
+
+\*\*Why basis risk.\*\* With θ\_ins = θ\_pop the national signal would read the book's shock almost
+
+exactly, overstating what an insurer knows. Historically, 2004 and 2009 deaths were concentrated in
+
+groups less likely to be insured. \*\*Stated assumption:\*\* the β range has no Sri Lankan data behind it
+
+(no assured-lives table), like α.
+
+
+
+\*\*Why the memory features.\*\* `MlpPolicy` has no memory. The cumulative and moving A/E let it use
+
+multi-year evidence, which is how a sustained shock becomes detectable. A recurrent policy is slower
+
+to train, harder to debug and harder to explain with SHAP; it is left as future work.
+
+
+
+\*\*Why fixed scaling.\*\* Unscaled features make PPO learn badly. Fixed constants keep SHAP values in
+
+natural units and runs reproducible.
+
+
+
+\*\*For H3.\*\* The mortality signals and the surplus ratio are separate features.
+
+
+
+\*\*National deaths in simulation.\*\* Simulated binomially on the WPP population at the book's ages,
+
+with the population θ; exact details fixed at B2.
+
+
+
+\*\*Checks (B8).\*\* dtype float32; inside the declared bounds; no look-ahead.
+
+
+
+\*\*Scaling constants (filled at B8, before training):\*\* \_pending\_.
+
+
+
+\## 8 · Reward (A8)
+
+
+
+A principled surrogate of "minimise ruin subject to fairness" (Phase T, T.5): not an exact equivalence.
+
+
+
+r\_t = E\[γ·Φ(ρ\_{t+1}) | s\_t, m\_t, true q\_t] − Φ(ρ\_t)
+
+&#x20;     − λ\_fair·O\_t − λ\_smooth·(m\_t − m\_{t−1})² − C\_ruin·1{ruin at year-end t}
+
+
+
+Money terms are expressed as a share of E₀, the book's EPV of premiums at issue (§0).
+
+
+
+| Item | Decision |
+
+|---|---|
+
+| A8-a Fairness | \*\*Fair on true future mortality, plus recovery of a capital deficit\*\* (definitions below) |
+
+| A8-b Discount | \*\*γ = 0.99\*\* |
+
+| A8-c Smoothness | \*\*Included from the start\*\*, small weight λ\_smooth set by rule at F2 |
+
+| A8-d Ruin penalty | \*\*C\_ruin set by a written rule\*\*, checked at F2 so that early ruin never scores better than surviving. Starting point: u expressed in reward units |
+
+| A8-e Shaping | \*\*Potential-based\*\* on the surplus ratio (Ng, Harada \& Russell 1999); Φ = 0 at terminal states |
+
+| A8-f Shaping noise | \*\*Exact expectation\*\* of the shaping term over this year's binomial deaths, given the true q. Ruin and the recovery allowance use realised claims |
+
+| A8-g Calibration | \*\*Before training only;\*\* after training, repairs only for pre-written pathologies (below), at most two retrains |
+
+
+
+\*\*Fairness (A8-a).\*\*
+
+Overcharge O\_t = max(0, m\_t − m^ref\_t)·IN\_t·P·S / E₀, with
+
+
+
+m^ref\_t = m^f\_t + max(0, Def\_t) / (IN\_t·P·S·ä′\_{x+t:n−t})
+
+
+
+m^f\_t = (S·A′\_{x+t:n−t} − ₜV·S) / (P·S·ä′\_{x+t:n−t})
+
+
+
+Def\_t = u(1 + i)^t − Surplus\_t
+
+
+
+where ′ denotes values on the book's \*\*true\*\* insured mortality for the remaining term (including the
+
+rest of any shock, known to the simulator, not to the agent).
+
+
+
+\- With no shock, A′ = A and ä′ = ä, so m^f\_t = 1 exactly (because ₜV = S·A − P·ä).
+
+\- m^f\_t is the level multiplier that, with the reserve already held, funds the remaining benefits on
+
+&#x20; true mortality; the deficit term allows the insurer to rebuild capital to its no-shock path over
+
+&#x20; the remaining premiums.
+
+\- \*\*Stated points.\*\* (1) The deficit includes ordinary claim noise as well as the shock, so
+
+&#x20; policyholders also pay for bad luck: normal in experience-rated group business, arguable for
+
+&#x20; individual reviewable term. (2) The reference uses the simulator's knowledge of the whole shock
+
+&#x20; path; legitimate because the reward defines fairness and is never observed by the agent.
+
+\- Undercharging is penalised only through solvency (shaping) and ruin.
+
+
+
+\*\*Why γ = 0.99.\*\* Episodes are short (19 or 9 decisions). With γ = v ≈ 0.917 a ruin in year 18 would
+
+carry 0.917¹⁷ ≈ 0.23 of the weight of one in year 1, undervaluing late-term solvency.
+
+
+
+\*\*Why expected shaping.\*\* One year's death luck (±26% for 40/20) would otherwise dominate every
+
+reward. Because the exact conditional expectation is used (not Φ at the expected surplus), the
+
+expected return is unchanged and the shaping guarantee still holds.
+
+
+
+\*\*Calibration procedure (A8-g).\*\*
+
+1\. Each weight is set by a written rule with an actuarial reading, e.g. λ\_fair just large enough that
+
+&#x20;  charging 1.2 forever in a no-shock world scores worse than 1.0; λ\_smooth small; C\_ruin and the
+
+&#x20;  shape of Φ by rule.
+
+2\. F2 audit with fixed policies only (constant m = 0.8, 0.9, 1.0, 1.1, 1.2; random; the credibility
+
+&#x20;  rule): sensible policies must score higher by more than the noise; no single term may dominate;
+
+&#x20;  early ruin must never score better than surviving; the expected-shaping choice must not change
+
+&#x20;  the ranking. Weights may be adjusted here, because no agent exists yet.
+
+3\. Weights, the two reward variants (higher fairness weight; higher solvency weight) and the
+
+&#x20;  pathology criteria are recorded here before any training.
+
+4\. After training the main agent, only the pathology criteria are checked. If none is triggered,
+
+&#x20;  nothing changes, even if results look weak. If one is triggered, find the cause first (usually a
+
+&#x20;  bug or scaling), fix it, retrain at most twice, and record an amendment (§17).
+
+
+
+\*\*Pathology criteria (starting list; thresholds fixed at F2):\*\*
+
+\- the action barely changes across states;
+
+\- the action sits at a bound in more than 95% of steps;
+
+\- a policy sweep is flat in the mortality signals or in the surplus ratio;
+
+\- the premium reverses direction almost every year.
+
+
+
+This replaces the research plan's open-ended loop (step 3.4: train, inspect, adjust, 3–5 iterations).
+
+
+
+\*\*Checks (B7).\*\* Signs; the discounted shaping terms telescope; the static policy in a no-shock world
+
+has O\_t = 0 exactly; m^f\_t = 1 exactly with no shock; typical magnitudes of order 1.
+
+
+
+\*\*Weights and Φ (filled at F2, before training):\*\* \_pending\_.
+
+
+
+\## 9 · Episode end (A9)
+
+
+
+\- `terminated = True` at the end of the term, and at ruin when the stop flag is on (training).
+
+\- `truncated` is never used: the horizon is the policy term itself.
+
+\- Time remaining is in the observation, so the finite horizon is Markov.
+
+
+
+\*\*Why.\*\* PPO estimates the value after truncation but not after termination; labelling the end of
+
+the term as truncation would make the agent believe the book continues.
+
+
+
+\*\*Check (D7).\*\* The last step sets `terminated`; calling `step` after the end raises an error.
+
+
+
+\## 10 · Randomness, seeding and pairing (A10)
+
+
+
+\- `reset(seed=...)` → `np.random.SeedSequence` → separate child streams for trend, shocks
+
+&#x20; (including β), macro, own-book deaths and national deaths. Changing one component never shifts
+
+&#x20; another.
+
+\- Training seeds and evaluation seeds come from disjoint ranges (values fixed at C2).
+
+\- \*\*Structural fact:\*\* with no lapses, deaths do not depend on the premium. The same seed gives
+
+&#x20; identical deaths for every pricing policy, so Phase 4 comparisons are exact pairs (common random
+
+&#x20; numbers).
+
+\- \*\*Consequence:\*\* terminal assets are linear in the actions,
+
+&#x20; A\_n(m) = A\_n(1) + S·P·Σ\_t (m\_t − 1)·IN\_t·(1 + i)^(n − t).
+
+&#x20; The learning problem is inference: telling a real shock from noise with lagged, noisy signals,
+
+&#x20; traded against fairness.
+
+
+
+\*\*Checks (D7, D8).\*\* Same seed → identical trajectory; two different action sequences with the same
+
+seed → identical deaths, and the difference in terminal assets equals the formula to < 1e-9.
+
+
+
+\## 11 · Benchmarks (A11)
+
+
+
+| Policy | Role |
+
+|---|---|
+
+| Static: m ≡ 1 | Primary benchmark (the frozen baseline) |
+
+| Credibility rule (A11-a) | \*\*Secondary benchmark, pre-registered.\*\* m\_t = clip(1 + Z·(A/E\_cum − 1), 0.8, 1.2). The credibility standard (e.g. limited fluctuation) and whether it also uses the national signal are fixed at E2 |
+
+
+
+\*\*Why.\*\* Without it, "dynamic beats static" cannot be separated from "PPO beats a simple actuarial
+
+rule". H1–H3 are unchanged. Scope to be confirmed with Prof. Perera.
+
+
+
+\## 12 · Scenarios and evaluation (E1-a, E2-b)
+
+
+
+| Item | Decision |
+
+|---|---|
+
+| Scenario format | A file per scenario: θ\_pop path by calendar year, k path or "random", macro path, \*\*extra (catastrophe) insured deaths by year (E1-a)\*\*, notes, sources; fingerprinted |
+
+| Calibration | The five stress scenarios are calibrated in Phase 4, not here. Phase 3 builds the interface and two toy scenarios for testing |
+
+| Guard | No scenario path is ever used by the training generator |
+
+| E2-b Evaluation mode | \*\*Deterministic actions:\*\* `model.predict(obs, deterministic=True)` |
+
+
+
+\*\*Why catastrophe claims.\*\* The Easter 2019 attacks are a claims-concentration argument, not a
+
+population-rate argument; a multiplier cannot represent several policyholders killed in one event.
+
+
+
+\## 13 · Training set-up carried forward (C5-a, T-1)
+
+
+
+| Item | Decision |
+
+|---|---|
+
+| C5-a Set-up | Standard: one environment per run (`n\_envs = 1`), PyTorch default threading, runs one after another. No speed-ups |
+
+| T-1 Runs | 12 runs, Male 40/20 (below) |
+
+
+
+| Run | Configuration | Seeds |
+
+|---|---|---|
+
+| 1–5 | Main: α = 0.6, all main settings | 5 |
+
+| 6 | α = 0.5 | 1 |
+
+| 7 | α = 0.7 | 1 |
+
+| 8 | Reward variant: higher fairness weight | 1 |
+
+| 9 | Reward variant: higher solvency weight | 1 |
+
+| 10 | Sensitivity: 2-year population signal lag (A2-b) | 1 |
+
+| 11 | Sensitivity: random-walk trend (A4-a) | 1 |
+
+| 12 | Sensitivity: own-book signals only (A7-a) | 1 |
+
+
+
+\*\*Why 5 seeds on the main agent.\*\* A single PPO run is unreliable; identical settings with different
+
+seeds can give clearly different agents (Henderson et al., 2018, "Deep Reinforcement Learning that
+
+Matters", AAAI). The spread across seeds is reported.
+
+
+
+\*\*Reproducibility caveat.\*\* With default PyTorch threading, same-seed runs may differ very slightly
+
+on some machines (like the NumPy-version caveat in Phase 2). Package versions, `n\_envs` and threading
+
+are recorded with every run.
+
+
+
+\*\*Open, to settle at training time:\*\* whether an agent is trained for Male 60/10, and the optional 75%
+
+no-shock sensitivity (§4).
+
+
+
+\## 14 · Limits stated openly
+
+
+
+\- Reviewable premiums are an assumption; Sri Lankan in-force term premiums are normally guaranteed.
+
+\- No lapses: no demand response or selective lapsation; competitiveness exists only in the reward.
+
+\- The training shock generator, the 50% no-shock share and the basis-risk range are assumptions; the
+
+&#x20; agent's behaviour is conditional on them.
+
+\- Macro variables are irrelevant by design in the main runs.
+
+\- The static liability yardstick slightly understates the dynamic insurer's surplus.
+
+\- The fairness reference uses information the agent does not have; the recovery allowance passes
+
+&#x20; claim noise to policyholders.
+
+\- Population mortality proxies insured lives; α = 0.5–0.7 is an assumed range.
+
+\- All results are conditional on the simulated environment; none is a claim about a real insurer.
+
+
+
+\## 15 · Values deliberately left to later steps (decided with Nithika at that step, before training)
+
+
+
+| Item | Step |
+
+|---|---|
+
+| Macro generator method (bootstrap or VAR(1)) | B4 |
+
+| National deaths simulation details | B2 |
+
+| Moving A/E window k (2 or 3) and all scaling constants | B8 |
+
+| Seed ranges (training vs evaluation) | C2 |
+
+| Credibility standard for the secondary benchmark | E2 |
+
+| λ\_fair, λ\_smooth, C\_ruin, shape of Φ, the two reward variants, pathology thresholds | F2 |
+
+
+
+\## 16 · Common failure modes (check before trusting any number)
+
+
+
+1\. \*\*Look-ahead:\*\* any year-t quantity in s\_t.
+
+2\. \*\*Year 0 handed to the agent:\*\* m₀ must be 1, processed in `reset()`.
+
+3\. \*\*α applied twice or outside `insured\_q`.\*\*
+
+4\. \*\*θ\_pop used for the book's claims:\*\* the book uses θ\_ins (basis risk); the national signal uses θ\_pop.
+
+5\. \*\*Interest credited before the premium is added.\*\*
+
+6\. \*\*End of term marked `truncated`.\*\*
+
+7\. \*\*Shaping on Φ(expected surplus)\*\* instead of the expected Φ.
+
+8\. \*\*Φ not zero at terminal states.\*\*
+
+9\. \*\*Training generator reading scenario files or calendar dates.\*\*
+
+10\. \*\*Changing a reward weight after seeing agent results\*\* without an amendment.
+
+
+
+\## 17 · Amendments
+
+
+
+None yet.
+
+
+
+\## 18 · Supervisor review
+
+
+
+\*\*To discuss with Prof. Perera before locking:\*\*
+
+\- The three decisions flagged IMPORTANT: A4-b (training shock generator), A8-a (fairness with recovery),
+
+&#x20; A8-f (expected shaping).
+
+\- New assumptions: reviewable premiums (A1-b); basis-risk range β ∈ \[0.5, 1.5] (A7-a).
+
+\- Scope of the credibility-rule benchmark (A11-a).
+
+\- Change from the first plan: the trend is central in the main runs (A4-a), after the no-shock ruin
+
+&#x20; check (0.50% central vs 2.65% random trend).
+
+
+
+\*\*Approval:\*\* \_pending\_.
+
