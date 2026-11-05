@@ -40,11 +40,13 @@ ACTION_HALF_RANGE = 0.2
 
 
 def build_observation(t, n, surplus_t, u, i, own_deaths, own_expected, national_ae, m_prev, macro,
-                      lag=1, window=MOVING_WINDOW):
+                      lag=1, window=MOVING_WINDOW, terminal=False):
     """Observation for the decision at the start of policy year t (1 <= t <= n - 1).
     own_deaths, own_expected, national_ae: arrays by policy year; macro: (n x 4) raw values.
-    Only entries for years < t (national: <= t - lag) are read."""
-    if not (1 <= t <= n - 1):
+    Only entries for years < t (national: <= t - lag) are read.
+    terminal=True also allows t = n: the observation returned with the end of the term (C3), which
+    Gymnasium requires but PPO does not use for learning (the value of a terminal state is 0)."""
+    if not (1 <= t <= n - 1 or (terminal and t == n)):
         raise ValueError(f"decision year t = {t} outside 1..{n - 1}")
     D = np.asarray(own_deaths[:t], dtype=float)
     E = np.asarray(own_expected[:t], dtype=float)
@@ -118,6 +120,9 @@ def check_b8():
             raise AssertionError("decision year outside 1..n-1 NOT refused")
         except ValueError:
             pass
+    # (6) the terminal observation (t = n) is allowed only when asked for, with time remaining 0
+    term = build_observation(n, n, s_t, u, i, own_D, own_E, nat, 1.0, macro, terminal=True)
+    assert term[0] == 0.0 and term.shape == (N_FEATURES,)
     return obs
 
 
@@ -128,7 +133,8 @@ def main():
     print("  example (t = 5): " + " ".join(f"{v:+.3f}" for v in obs))
     print("  values equal a hand calculation; no look-ahead for every t (lags 1 and 2); the national "
           "feature is 0 before data exist")
-    print("  on-track book reads surplus 1 and A/E 0; extreme values clipped; decision years outside 1..n-1 refused")
+    print("  on-track book reads surplus 1 and A/E 0; extreme values clipped; decision years outside 1..n-1 refused "
+          "(t = n allowed only as the terminal observation)")
     print("B8 observation builder: PASS")
 
 

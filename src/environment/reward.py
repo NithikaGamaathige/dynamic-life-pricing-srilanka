@@ -16,7 +16,11 @@ with
     m_ref_t = m_f_t + max(0, Def_t) / (IN_t * P * S * a'_{x+t:n-t})
     m_f_t   = (S * A'_{x+t:n-t} - tV * S) / (P * S * a'_{x+t:n-t})
     Def_t   = u (1 + i)^t - Surplus_t
-' = on the book's TRUE insured mortality for the remaining term (known to the simulator only).
+' = on the FAIRNESS mortality q_fair for the remaining term (amendment 3, 5 Nov 2026): the book's
+true insured mortality, but counting a shock only from the decision after its first year, and in the
+random-trend run the realised trend to the last completed year, then its expected path. The
+environment builds q_fair for each decision; this module only uses it. The shaping always uses the
+TRUE mortality of the current year, because that is what drives the year's deaths.
 
 The expected shaping is the EXACT expectation over this year's binomial deaths (sum over the
 binomial support with mass below 1e-15 at each end dropped), not Phi at the expected surplus.
@@ -117,10 +121,12 @@ def realised_shaping(params, rho_now, rho_next, surplus_next, t_next, n):
     return params.gamma * phi_next - float(params.phi(np.array([rho_now]))[0])
 
 
-def step_reward(params, state, m, m_prev, q_true, P, V, i, u, n, E0, ruin_this_year):
-    """Total reward for one agent step and its components."""
+def step_reward(params, state, m, m_prev, q_true, P, V, i, u, n, E0, ruin_this_year, q_fair=None):
+    """Total reward for one agent step and its components. q_true drives the shaping (this year's
+    true mortality); q_fair (default: q_true) defines the fairness reference (amendment 3)."""
+    q_fair = q_true if q_fair is None else q_fair
     surplus_t = state.assets - state.in_force * V[state.t]
-    m_ref, m_f, deficit = reference_multiplier(q_true, V, P, state.t, i, state.in_force, surplus_t, u)
+    m_ref, m_f, deficit = reference_multiplier(q_fair, V, P, state.t, i, state.in_force, surplus_t, u)
     comp = {
         "shaping": expected_shaping(params, state, m, q_true[state.t], P, V, i, u, n),
         "fairness": -params.lam_fair * overcharge(m, m_ref, state.in_force, P, E0),
@@ -224,6 +230,13 @@ def check_b7():
     r1 = step_reward(TEST, st, 1.0, 1.0, q, P, V, c.i, u, n, E0, ruin_this_year=False)
     assert r1["fairness"] == 0.0 and r1["smoothness"] == 0.0 and r1["ruin"] == 0.0
     res["components"] = r
+
+    # (8) q_fair is used only for the fairness reference; the shaping keeps the true mortality
+    q_shock = q.copy(); q_shock[1:6] *= 1.3
+    a = step_reward(TEST, st, 1.1, 1.0, q_shock, P, V, c.i, u, n, E0, False)                # fair = true
+    b = step_reward(TEST, st, 1.1, 1.0, q_shock, P, V, c.i, u, n, E0, False, q_fair=q)      # fair = basis
+    assert a["shaping"] == b["shaping"], "q_fair changed the shaping"
+    assert a["m_f"] > 1.0 and abs(b["m_f"] - 1.0) < 1e-12 and b["fairness"] < a["fairness"] + 1e-15
     return res
 
 
@@ -241,6 +254,7 @@ def main():
               f"vs Monte Carlo z {z:+.2f}; Phi-at-mean would differ by {w:+.2e}")
     print(f"  realised shaping telescopes over 200 episodes (max error {r['telescope']:.1e}); Phi = 0 at terminal states")
     print("  component signs correct; static m = 1 with no ruin: fairness, smoothness and ruin terms all 0")
+    print("  q_fair (amendment 3) changes only the fairness reference, never the shaping")
     print("B7 reward module: PASS")
 
 
