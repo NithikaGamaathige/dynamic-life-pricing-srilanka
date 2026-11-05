@@ -628,3 +628,52 @@ shaping and in `terminated`), the A/E bases, the national signal (θ_pop, centra
 the book (θ_ins), the recovery deficit, and stable-baselines3 seeding. One flaw was found and fixed
 (amendment 3); three smaller points were recorded (failure mode 11; catastrophe deaths outside the
 reward in evaluation; macro lag in the lag-2 run).
+
+**D6 prediction note (written 5 Nov 2026 before any D6 simulation was run, corrected once before
+delivery as recorded below; committed to the repository before `constant_policies.py` is run there).** Set-up, decided 5 Nov 2026: constant m = 0.8, 0.9, 1.0, 1.1,
+1.2 and a random policy (a_t ~ Uniform[−1, 1] each year), applied at the decisions t = 1, …, n − 1
+(year 0 is m = 1); two worlds, no shock and the sustained evidence shock θ = 1.08 over the full term
+(Phase 2 E1); Male 40/20 and 60/10, α = 0.6, central trend, N = 10,000, evaluation mode; 5,000
+books per world, the same books for every policy.
+
+*Deductive predictions (pass criteria).* With no lapses the deaths do not depend on the premium,
+so by the A10 linearity E[A_n(m)] = u(1 + i)^n − N·L(θ)(1 + i)^n + (m − 1)·N·P·Σ_{t=1}^{n−1} ₜp′ₓ(1 + i)^{n−t},
+with ₜp′ₓ on the world's mortality and L(θ) the Phase 2 E1 loss (0 with no shock). Expected
+terminal assets at expiry, LKR m:
+
+| Policy, world | m = 0.8 | 0.9 | 1.0 | 1.1 | 1.2 | lever per unit of m |
+|---|---|---|---|---|---|---|
+| Male 40/20, no shock | −67.62 | 45.35 | 158.32 | 271.30 | 384.27 | 1,129.72 |
+| Male 40/20, θ = 1.08 sustained | −167.15 | −54.32 | 58.51 | 171.34 | 284.17 | 1,128.30 |
+| Male 60/10, no shock | −164.62 | −11.89 | 140.83 | 293.56 | 446.28 | 1,527.26 |
+| Male 60/10, θ = 1.08 sustained | −305.34 | −153.21 | −1.08 | 151.06 | 303.19 | 1,521.34 |
+
+The random policy has E[m_t] = 1, independent of the deaths, so its mean equals the m = 1 column.
+The table is for the policy charged as intended in every year. In evaluation mode the premium is
+frozen at m = 1 after ruin (A6-a); by the same linearity, on every book
+A_n(intended) = A_n(charged) + P·Σ_t (m_t intended − m_t charged)·IN_t·(1 + i)^{n−t} exactly, so the
+freeze is undone without approximation. Pass criteria: (1) the mean of A_n(intended) of every
+policy lies within 3 SE of this table; (2) every paired mean difference from m = 1 lies within 3 SE
+of (m − 1) × lever; (3) the freeze effect A_n(charged) − A_n(intended) has the sign of (1 − m) on
+every book (0 for m = 1 and for books never ruined), and the multiplier charged equals the one
+intended up to the first ruin; (4) ruin is monotone in m on every book (with identical deaths the
+surplus at every year-end before a ruin rises with m), so the ruin rate is monotone in m.
+
+*Correction record (5 Nov 2026, before delivery).* The first version of this note compared the
+table directly with the simulated terminal assets and so omitted the post-ruin freeze (A6-a).
+The first development run of `constant_policies.py` stopped at its first check: for Male 40/20 with
+no shock, m = 0.8 lay 135 SE above the table, because most m = 0.8 books are ruined and are then
+charged m = 1. The table itself is unchanged; criteria (1)–(3) were rewritten as above (undo the
+freeze exactly, then test). No ruin rate or other D6 output was seen before this correction; the
+judgement predictions below are unchanged from the first version.
+
+*Judgement predictions (recorded, not pass criteria; rough reasoning from the expected PV surplus
+u + E[PV of extra premium] − E[PV loss] against the PV loss SD of Phase 2 F1).* Ruin rates:
+- No shock, both policies: m = 1.1 and 1.2 below 0.1%; m = 1 about 0.5% (the capital level).
+  Male 40/20: m = 0.9 between 15% and 45%; m = 0.8 above 85%. Male 60/10: m = 0.9 above 60%;
+  m = 0.8 above 95%.
+- θ = 1.08 sustained: m = 1.1 between 0.2% and 2% for both policies (the 10% loading from year 1
+  outweighs the shock cost of about 7.9% of EPV premiums); m = 1.2 below 0.1%; m = 0.9 above 70%
+  (40/20) and above 95% (60/10). No prediction is recorded for m = 1 in this world: the D3–D4 runs
+  (static policy under the F2 shocks) were seen during development before this note was written.
+- Random policy: close to the m = 1 rate in each world (the extra premium noise is small).
