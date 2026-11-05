@@ -278,8 +278,11 @@ m^f_t = (S·A′_{x+t:n−t} − ₜV·S) / (P·S·ä′_{x+t:n−t})
 
 Def_t = u(1 + i)^t − Surplus_t
 
-where ′ denotes values on the book's **true** insured mortality for the remaining term (including the
-rest of any shock, known to the simulator, not to the agent).
+where ′ denotes values on the **fairness mortality** for the remaining term (amendment 3, §17): the
+book's true insured mortality, but a shock counts only from the decision after its first year
+(start ≤ t − 1), with the rest of its duration known to the simulator, not to the agent; in the
+random-trend run the trend is the realised path to year t − 1, then its expected path. The shaping
+always uses the true mortality of the current year, which drives that year's deaths.
 
 - With no shock, A′ = A and ä′ = ä, so m^f_t = 1 exactly (because ₜV = S·A − P·ä).
 - m^f_t is the level multiplier that, with the reserve already held, funds the remaining benefits on
@@ -287,8 +290,10 @@ rest of any shock, known to the simulator, not to the agent).
   the remaining premiums.
 - **Stated points.** (1) The deficit includes ordinary claim noise as well as the shock, so
   policyholders also pay for bad luck: normal in experience-rated group business, arguable for
-  individual reviewable term. (2) The reference uses the simulator's knowledge of the whole shock
-  path; legitimate because the reward defines fairness and is never observed by the agent.
+  individual reviewable term. (2) Once a shock has begun, the reference uses the simulator's
+  knowledge of how long it lasts; legitimate because the reward defines fairness and is never
+  observed by the agent. (3) A one-year shock (e.g. 2021) never raises m^f: by the time it counts it
+  is over, so the only response the reward allows is recovery of the capital deficit.
 - Undercharging is penalised only through solvency (shaping) and ruin.
 
 **Why γ = 0.99.** Episodes are short (19 or 9 decisions). With γ = v ≈ 0.917 a ruin in year 18 would
@@ -341,7 +346,12 @@ the term as truncation would make the agent believe the book continues.
 - `reset(seed=...)` → `np.random.SeedSequence` → separate child streams for trend, shocks
   (including β), macro, own-book deaths and national deaths. Changing one component never shifts
   another.
-- Training seeds and evaluation seeds come from disjoint ranges (values fixed at C2).
+- **Seeds (C2, 5 Nov 2026): tagged tuples.** Each book's seed is a tuple fed to `SeedSequence`:
+  training `(20261105, 1, run, episode)` (run = the integer seed given to `reset`, which
+  stable-baselines3 sets to the PPO seed; episode counted by the environment); evaluation
+  `(20261105, 2, scenario, j)`; Stage D checks `(20261105, 3, check, j)`. Different tuples give
+  independent streams, so training, evaluation and checks never share a book. PPO's own
+  randomness comes from its `seed` argument, set to the run number.
 - **Structural fact:** with no lapses, deaths do not depend on the premium. The same seed gives
   identical deaths for every pricing policy, so Phase 4 comparisons are exact pairs (common random
   numbers).
@@ -424,7 +434,7 @@ no-shock sensitivity (§4).
 | Macro generator method | B4: **decided** 4 Nov 2026 (block bootstrap) |
 | National deaths simulation details | B2: **decided** 4 Nov 2026 (current age ± 5) |
 | Moving A/E window k and all scaling constants | B8: **decided** 4 Nov 2026 (k = 3; §7) |
-| Seed ranges (training vs evaluation) | C2 |
+| Seed ranges (training vs evaluation) | C2: **decided** 5 Nov 2026 (tagged tuples, §10) |
 | Credibility standard for the secondary benchmark | E2 |
 | λ_fair, λ_smooth, C_ruin, shape of Φ, the two reward variants, pathology thresholds | F2 |
 
@@ -440,6 +450,11 @@ no-shock sensitivity (§4).
 8. **Φ not zero at terminal states.**
 9. **Training generator reading scenario files or calendar dates.**
 10. **Changing a reward weight after seeing agent results** without an amendment.
+11. **Shaping γ different from PPO's γ.** Potential-based shaping leaves the best policy unchanged
+    only when its γ equals the agent's discount: `RewardParams.gamma` must equal PPO's `gamma`
+    (both 0.99); the training script must assert it.
+12. **Fairness reference seeing the future** (a shock before its first year is complete, or the
+    future trend path): caught by the Stage C and C6 checks.
 
 ## 17 · Amendments
 
@@ -453,6 +468,17 @@ Ruin is unchanged (ρ < 0 ⇔ surplus < 0). Decided with Nithika before any trai
 not the LKR/USD level, and the macro training data are 2001–2018 (depreciation needs the previous
 year). Reason: the level drifts from 77 to 162 over the data, so a bootstrapped level would jump
 between unrelated years; the rate is stable and comparable. Decided with Nithika before any training.
+
+**Amendment 3 (5 Nov 2026, Stage C review).** The fairness reference (A8-a) uses a separate
+fairness mortality: a shock counts only from the decision after its first year (start ≤ t − 1),
+with the rest of its duration known to the simulator; in the random-trend run the trend is the
+realised path to year t − 1, then its expected path. Reason: as first built, the reference used the
+book's true mortality for the whole remaining term, including shocks not yet begun (checked: a
+training book with a 2029 shock had m^f = 1.079 in 2020). Loading premiums before any evidence was
+then never penalised in shocked books, which would have encouraged a permanent margin, and it did
+not match the protocol's wording ("the rest of any shock"). Counting a shock from the decision
+after its first year ties fairness to when the first evidence can reach the insurer. The shaping is
+unchanged (true current-year mortality). Decided with Nithika before any training.
 
 ## 18 · Supervisor review
 
@@ -540,3 +566,65 @@ component signs correct.
 above. Checks: values equal a hand calculation; no look-ahead for every decision year with lags 1 and 2
 (perturbing any later data leaves the observation unchanged); the national feature is 0 before data
 exist; an on-track book reads surplus 1 and A/E 0; clipping; decision years outside 1..n−1 refused.
+
+**B7 change (5 Nov 2026, amendment 3).** `step_reward` gains `q_fair` (default: the true mortality),
+used only for the fairness reference; the shaping keeps the true current-year mortality. New check:
+q_fair changes the fairness reference and never the shaping.
+
+**B8 change (5 Nov 2026).** `build_observation` gains `terminal=False`. With `terminal=True` it also
+accepts t = n, the observation returned with the end of the term, which Gymnasium requires but PPO
+does not use for learning (the value of a terminal state is 0). Decision-year observations are
+unchanged; one extra check.
+
+**Stage C — `InsurancePricingEnv` (`src/environment/insurance_env.py`).** The class only wires the B
+modules together.
+- **C1 spaces.** Action `Box(-1, 1, (1,))`, m = 1 + 0.2a; observation `Box(-10, 10, (11,))`, float32.
+- **C2 reset.** Draws the whole book from its seed (§10), each part from its own stream: trend, shocks
+  (with β), macro, own-book deaths, national deaths. Deaths are drawn at reset because they do not
+  depend on the premium, which makes the pairing exact. With a central trend the book's mortality is
+  the frozen basis q itself (exact); the k model is used only when the trend departs from central
+  (random-trend run, replayed paths). Policy year 0 is processed inside `reset` with m₀ = 1. A ruin in
+  year 0 of a training book raises an error: it cannot happen in practice (no year-0 shocks or
+  catastrophes in training; it would need about 7 SD of excess deaths).
+- **C3 step.** One policy year in the §2 order; reward from B7 with the fairness mortality of
+  amendment 3, built for each decision year; `terminated` at the end of the term, and at ruin in
+  training; `truncated` never used. In evaluation the book runs to the end of the term with the
+  premium frozen at m = 1 after ruin, and the ruin penalty counts only the first ruin. `info` carries
+  the year, m, premium, claims, deaths, in-force, assets, liability, surplus, ruin flags, θ_pop,
+  θ_ins, the shock details and every reward component (including m^f, m^ref and the deficit).
+- **Sensitivity settings.** `lag = 2` (the population signal only; macro keeps a 1-year lag, as A2-b
+  is about the population signal); `trend = "random"`; `signals = "own"`, implemented by holding the
+  national feature at 0 (a constant carries no information, and the observation keeps the same shape
+  as the main runs). Scenarios (θ paths, Δk, macro, catastrophe deaths) are accepted only in
+  evaluation. Catastrophe deaths are not part of the expected shaping or the fairness reference;
+  this is harmless because rewards are not used in evaluation.
+- **C4.** Gymnasium `check_env` and stable-baselines3 `check_env` pass with no warnings (warnings
+  treated as failures) for Male 40/20 and 60/10.
+- **C5.** `make_env` wraps one environment in `Monitor` (episode returns and lengths). Checked in a
+  short PPO run: PPO seed 3 gives books (20261105, 1, 3, 0), (…, 3, 1), …; a rerun with seed 3 gives
+  the same books; seed 4 gives different ones.
+- **Checks.** Year 0 processed with m₀ = 1; same seed → identical book; the episode counter
+  advances; explicit seeds only with tags 2 or 3; scenarios refused in training; a static episode
+  runs 19 decisions with m = 1 and zero fairness penalty and ends terminated with time remaining 0;
+  step after the end refused; actions clipped; NaN refused; ruin ends a training episode and
+  evaluation continues at m = 1; scenario shocks and catastrophe deaths replayed exactly; fairness
+  timing: a 2029–33 shock first counts at the 2030 decision, a one-year 2021 shock never raises m^f,
+  with no shock q_fair equals the basis exactly, and the random-trend reference is realised to t − 1
+  then expected. Reruns give identical output. The checks use the B7 test reward parameters.
+
+**C6 — independent wiring check (`src/environment/check_wiring.py`).** Rebuilds 180 episodes without
+the class (3 configurations × 4 settings × 15 books, 84 with a shock; random actions including
+out-of-range values), recomputing every observation, reward, asset and surplus by hand from the
+protocol formulas (expected shaping over the full binomial support; fairness with amendment 3).
+Result: every observation identical; reward 1.1e-15, assets and surplus 0, m^f 6.7e-16. Four planted
+bugs were each caught: the fairness reference counting a shock from its start year; the wrong
+mortality fed to the reward; expected deaths shifted by a year; the national age band off by one.
+
+**Stage C review (5 Nov 2026).** Before running Stage C, every connection between the class and the B
+modules was traced and every concept rechecked against this protocol: timing (year 0 in `reset`;
+observations from data to t − 1), surplus and ruin (identical definitions in accounts, reward and
+observation), terminal handling (Φ = 0 at the end of the term and at ruin, consistently in the
+shaping and in `terminated`), the A/E bases, the national signal (θ_pop, central-path expectation),
+the book (θ_ins), the recovery deficit, and stable-baselines3 seeding. One flaw was found and fixed
+(amendment 3); three smaller points were recorded (failure mode 11; catastrophe deaths outside the
+reward in evaluation; macro lag in the lag-2 run).
