@@ -455,6 +455,10 @@ no-shock sensitivity (§4).
     (both 0.99); the training script must assert it.
 12. **Fairness reference seeing the future** (a shock before its first year is complete, or the
     future trend path): caught by the Stage C and C6 checks.
+13. **Evaluation without an explicit scenario.** In evaluation mode, `reset` without a scenario
+    draws the book from the training generators (a training shock in half of the books). Every
+    Phase 4 evaluation must pass its scenario explicitly; the E2 harness will refuse to run
+    without one. Found while building D1, where it moved one no-shock check book.
 
 ## 17 · Amendments
 
@@ -677,3 +681,75 @@ u + E[PV of extra premium] − E[PV loss] against the PV loss SD of Phase 2 F1).
   (40/20) and above 95% (60/10). No prediction is recorded for m = 1 in this world: the D3–D4 runs
   (static policy under the F2 shocks) were seen during development before this note was written.
 - Random policy: close to the m = 1 rate in each world (the extra premium noise is small).
+
+**B7 and B8 change (5 Nov 2026, found in D7).** When every life in the book has died (possible only
+in an evaluation scenario where θ·q reaches 1), the own-book A/E features were 0/0 = NaN, so the
+observation left its declared space and a trained agent would have produced a NaN action (refused by
+`step`); the recovery allowance divided by zero. Now an A/E feature with no expected deaths is 0
+(no experience to read), a non-finite observation raises an error instead of reaching the agent,
+and with no lives left the recovery allowance is 0. No value changes while lives remain in force
+(the Stage C and C6 checks give identical output). New checks in B7 and B8.
+
+**Stage D — verification against Phase 2 (the bridge).** All runs use the B7 test reward parameters
+(rewards play no part in D1–D6), evaluation mode, an explicit θ scenario, and Stage D book seeds
+(20261105, 3, check, j). Phase 2 tables are read, never rewritten.
+- **D1–D2 deterministic (`bridge_deterministic.py`).** Inside a context manager the binomial draw is
+  replaced by its mean IN_t·q_t; nothing else in the environment changes. D1 (no shock, Male 40/20
+  and 60/10 × α 0.5/0.6/0.7): in-force, deaths, premiums, claims, fund and reserve equal Phase 2 D4
+  (`expected_cashflows.csv`) in every year, max gap 5.5e-16 per policy; the surplus is u(1 + i)^t;
+  every decision observes surplus ratio 1 and A/E 0; m^f = 1 and no fairness penalty. D2 (θ 1.08
+  and 1.48, full-term and 2021-only windows, 36 books): the 18 headline paths equal Phase 2 E4
+  (`shortfall_path.csv`: shortfall, in-force, reserve) at every 1 January, max gap 7.3e-16 per
+  policy; the PV at issue of the expiry shortfall equals N·L(θ) of E1 on every shocked book of both
+  policies (max relative difference 1.1e-13); headline sustained θ = 1.08 shortfall on 1 Jan 2032
+  LKR 36.95m (E4: 36.95m).
+- **D3–D4 Monte Carlo (`bridge_monte_carlo.py` → `results/tables/env_bridge_monte_carlo.csv`).**
+  20,000 books per case, static policy. D3 (no shock, 6 cases): mean PV loss within 3 SE of 0
+  (largest |z| 1.94); SD within 2% of Phase 2 F1 (largest 0.35%); mean deaths within 3 SE; ruin
+  0.45%–0.52%, consistent with 0.5% in every case (largest |z| 1.01; z uses the binomial SE of the
+  books plus that of the 100,000-run capital estimate). D4 (the eight shocked F2 cases): the F2 rule
+  holds in every case (largest |z| 1.26, largest SD gap 0.92%). Static ruin, recorded: Male 40/20
+  sustained θ 1.08: 17.45%, θ 1.48: 100%; 2021-only θ 1.08: 0.71%, θ 1.48: 2.73%. Male 60/10:
+  50.97%, 100%, 1.08%, 25.30%.
+- **D5 random trend (`random_trend_check.py` → `results/tables/env_random_trend.csv`).** Static,
+  no shock, α 0.6, 20,000 books. Jensen loss (trend-only exact valuation, 200,000 paths): Male 40/20
+  LKR 0.225m = 0.10% of E₀; Male 60/10 LKR 0.123m = 0.016% of E₀ (the 4 Nov scratch figure for
+  40/20, ≈ 0.06%, was a rough estimate). The trend part of the environment's books agrees with it
+  (z +1.16 and −0.27). SD of the PV loss 13.81m and 25.15m (claim noise only: 10.24m, 21.91m).
+  No-shock ruin with a random trend: 2.60% and 1.15% (central path: 0.5%). Recorded, not tuned to:
+  the 99.5% capital label holds on the central path only. *History:* the first version tested the
+  raw mean PV loss against the trend-only value; Male 60/10 gave z = −3.09. Decomposing each book's
+  PV loss into its trend part (E[PV | path], exact) and claim noise showed the trend part in
+  agreement and the claim noise at −3.4 SE on that seed set; two independent replicate seed sets gave
+  +0.6 and +1.1 (random trend) and +0.4 and +1.3 (central trend, same death streams), and D3–D4
+  test the claim noise on 280,000 books. The check was redesigned to the trend part, which is what D5
+  is about; seeds and books were not changed. The raw mean is still reported (z −3.09) as information.
+- **D6 constant and random policies (`constant_policies.py` → `results/tables/env_constant_policies.csv`).**
+  Every pass criterion of the prediction note holds: all 24 means of A_n(intended) within 3 SE of the
+  table (largest |z| 2.35, the 60/10 random policy in the θ 1.08 world); all paired differences
+  within 3 SE (largest 2.18); the freeze effect has the sign of (1 − m) on every book; ruin monotone in
+  m on every book. Ruin rates, Male 40/20 no shock m = 0.8 / 0.9 / 1.0 / 1.1 / 1.2 / random: 88.42% /
+  23.54% / 0.42% / 0% / 0% / 1.42%; θ 1.08: 99.82% / 82.52% / 17.58% / 0.34% / 0% / 21.60%. Male
+  60/10 no shock: 99.94% / 59.10% / 0.40% / 0% / 0% / 5.72%; θ 1.08: 100% / 99.82% / 51.34% / 0.20%
+  / 0% / 51.90%. Judgement predictions: 9 of the 11 statements held. Missed: Male 60/10 m = 0.9
+  with no shock (59.10% against "above 60%"); and the random policy, predicted close to m = 1, was
+  close in the θ 1.08 world but ran 3 to 14 times higher with no shock (1.42% against 0.42% for 40/20; 5.72% against 0.40% for
+  60/10). Reason, recorded after the run: a premium drawn uniformly on [0.8, 1.2] each year adds
+  a premium-income variance of the same order as the claim noise (for 60/10, P·N is large relative
+  to u), and ruin depends on the worst year-end, not the mean. Read for later: unsteady pricing costs
+  solvency even when it is fair on average, which supports keeping the smoothness term (A8-c).
+- **D7–D8 (`check_environment.py`, named tests, warnings as errors).** no_look_ahead (260
+  perturbations: θ_ins, θ_pop, catastrophe deaths, dk and macro of year t, every year, both
+  policies, lags 1 and 2: s_t never moves; θ_pop reaches the agent exactly at t + lag and never
+  moves the book's deaths); same_seed_identical (training and evaluation, fresh instances, reseeding:
+  byte-identical); action_clipping; invalid_action (NaN, ±inf, wrong shape); ruin_threshold
+  (surplus +1e-9 not ruin, −1e-9 ruin; penalty once; training stops, evaluation continues at m = 1);
+  episode_end; q_cap (θ = 10⁶: q capped at 1, the whole book dies, the episode completes with finite
+  in-space observations); pairing (400 evaluation books × 3 action sequences: identical deaths and
+  in-force, terminal-asset difference equal to the linear formula, max error 5.3e-13). All PASS.
+- **Planted bugs, each caught by at least one Stage D check:** interest credited before the premium;
+  the book's deaths drawn on θ_pop instead of θ_ins; the macro feature reading year t; no premium
+  freeze after ruin; the shock ignored in the book's deaths; capital read at the 99% level; year 0
+  charged at m = 1.1; national deaths drawn from the book's death stream.
+- **Run times (2-core cloud machine):** D1–D2 1 s; D3–D4 about 17 min; D5 about 3 min; D6 about 9 min;
+  D7–D8 about 15 s.
