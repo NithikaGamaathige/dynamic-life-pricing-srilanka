@@ -368,7 +368,7 @@ seed → identical deaths, and the difference in terminal assets equals the form
 | Policy | Role |
 |---|---|
 | Static: m ≡ 1 | Primary benchmark (the frozen baseline) |
-| Credibility rule (A11-a) | **Secondary benchmark, pre-registered.** m_t = clip(1 + Z·(A/E_cum − 1), 0.8, 1.2). The credibility standard (e.g. limited fluctuation) and whether it also uses the national signal are fixed at E2 |
+| Credibility rule (A11-a) | **Secondary benchmark, pre-registered.** m_t = clip(1 + Z·(A/E_cum − 1), 0.8, 1.2). **Decided at E2 (5 Nov 2026):** limited fluctuation, Z = min(1, √(expected deaths so far / 1,082)); own book only, complement = the basis (§19, Stage E) |
 
 **Why.** Without it, "dynamic beats static" cannot be separated from "PPO beats a simple actuarial
 rule". H1–H3 are unchanged. Scope to be confirmed with Prof. Perera.
@@ -381,6 +381,8 @@ rule". H1–H3 are unchanged. Scope to be confirmed with Prof. Perera.
 | Calibration | The five stress scenarios are calibrated in Phase 4, not here. Phase 3 builds the interface and two toy scenarios for testing |
 | Guard | No scenario path is ever used by the training generator |
 | E2-b Evaluation mode | **Deterministic actions:** `model.predict(obs, deterministic=True)` |
+| Scenario files (E1, 5 Nov 2026) | JSON in `data/scenarios/`, format and checks in §19 (Stage E); three toy files in Phase 3 |
+| Paired statistics (E3, 5 Nov 2026) | Money metrics: paired t interval; ruin: Newcombe's paired-proportion interval (method 10) |
 
 **Why catastrophe claims.** The Easter 2019 attacks are a claims-concentration argument, not a
 population-rate argument; a multiplier cannot represent several policyholders killed in one event.
@@ -435,7 +437,7 @@ no-shock sensitivity (§4).
 | National deaths simulation details | B2: **decided** 4 Nov 2026 (current age ± 5) |
 | Moving A/E window k and all scaling constants | B8: **decided** 4 Nov 2026 (k = 3; §7) |
 | Seed ranges (training vs evaluation) | C2: **decided** 5 Nov 2026 (tagged tuples, §10) |
-| Credibility standard for the secondary benchmark | E2 |
+| Credibility standard for the secondary benchmark | E2: **decided** 5 Nov 2026 (limited fluctuation, 1,082; own book only) |
 | λ_fair, λ_smooth, C_ruin, shape of Φ, the two reward variants, pathology thresholds | F2 |
 
 ## 16 · Common failure modes (check before trusting any number)
@@ -753,3 +755,57 @@ and with no lives left the recovery allowance is 0. No value changes while lives
   charged at m = 1.1; national deaths drawn from the book's death stream.
 - **Run times (2-core cloud machine):** D1–D2 1 s; D3–D4 about 17 min; D5 about 3 min; D6 about 9 min;
   D7–D8 about 15 s.
+
+**Stage E — scenarios, evaluation harness and paired statistics.**
+- **E1 scenario files (`src/environment/scenarios.py`, `data/scenarios/`).** One JSON file per
+  scenario. Required keys: `name` (= the file stem), `status`, `seed_id` (evaluation books use
+  (20261105, 2, seed_id, j), so every policy sees the same books), `theta_pop` and optional
+  `theta_ins` (calendar year → multiplier; unlisted years 1.0; θ < 1 allowed; default θ_ins = θ_pop),
+  `trend` ("central", "random" or a full dk path; central/random must match the environment's
+  setting, a mismatch is refused), `macro` ("generator" or a full path of the four variables),
+  `extra_deaths_per_10000` (catastrophe deaths per 10,000 policies, scaled to N and rounded), `notes`,
+  `sources`. Unknown or missing keys, years outside 2019–2038, non-positive or non-finite values,
+  and incomplete dk or macro paths are refused. Fingerprint: SHA-256 with line endings normalised,
+  recorded with every evaluation. Three toy files only (seed ids 901–903, labelled toy, not
+  calibrated): `toy_sustained_shock` (θ 1.08 in 2021–2025), `toy_catastrophe_improvement` (5 extra
+  deaths per 10,000 in 2019; θ_pop 0.95 and θ_ins 0.97 in 2030–2033; an explicit macro path),
+  `toy_no_shock`. The five stress scenarios are calibrated in Phase 4. Checks: replay reproduces
+  θ_pop, θ_ins, the book's q, catastrophe deaths and macro exactly (40/20, 60/10; N = 10,000 and
+  100,000); catastrophe deaths add to the same book's binomial deaths; training mode refuses
+  scenarios; the training-path modules never import or read scenario files; 12 malformed files
+  refused; the fingerprint ignores line endings and changes with the content.
+- **E2 credibility benchmark, decided 5 Nov 2026 (A11-a).** m_t = clip(1 + Z_t(A/E_t − 1), 0.8, 1.2),
+  A/E_t over the book's own deaths and expected deaths (in-force × basis q) in years 0 … t − 1;
+  Z_t = min(1, √(expected deaths in years 0 … t − 1 / 1,082)): classical limited-fluctuation
+  credibility, full credibility at 1,082 expected deaths (90% probability of being within 5%).
+  Own book only; the complement of credibility is the basis (m = 1). Reasons: a textbook standard
+  that takes no parameter from our own training generator (Bühlmann would); and with the same
+  information as the own-only PPO run (run 12) it gives a like-for-like comparison, while the main
+  agent against this rule shows the value of the national signal as well as of RL. Expected deaths,
+  not observed deaths, set Z, so Z does not move with the A/E it weights. For Male 40/20 (α 0.6),
+  Z = 0.116 / 0.274 / 0.424 / 0.711 at the decisions in 2020 / 2024 / 2029 / 2038.
+- **E2 evaluation runner (`src/environment/evaluate.py`).** Policies: static, constant m, random,
+  credibility, PPO (`predict(obs, deterministic=True)`, E2-b). `evaluate(policy, env, scenario_file,
+  books)` refuses to run without a scenario file (failure mode 13), with an environment not in
+  evaluation mode, or with no books. Metrics per book: insolvent; ruin year; terminal surplus;
+  minimum surplus and minimum surplus ratio; mean multiplier charged; premium volatility (RMS
+  year-on-year change in m from m₀ = 1, the quantity the smoothness term penalises); PV at issue of
+  the policyholder cost Σ v^t (m_t − 1) IN_t P S; PV of the deficit at expiry; total deaths. All use
+  the multiplier charged (m = 1 after ruin). Checks: on 100 books × 4 policies × 2 policies of
+  insurance (toy sustained shock) every metric equals a hand calculation from the book; the
+  credibility rule equals a recomputation from the book's own A/E; every policy saw the same deaths;
+  static on `toy_no_shock`, 5,000 books: ruin 0.50% (z +0.00), mean terminal surplus 158.66m against
+  u(1 + i)^n = 158.32m (z +0.41), policyholder cost and volatility exactly 0; deterministic static on
+  the toy sustained shock reproduces the Phase 2 expiry value exactly (40/20: 131.7177m; 60/10:
+  68.8457m); guards and the PPO wrapper (always deterministic) tested.
+- **E3 paired statistics (`src/environment/paired_stats.py`).** Money metrics: mean paired
+  difference with a 95% t interval. Ruin: difference of paired proportions with Newcombe's hybrid
+  score interval (Newcombe 1998, Statistics in Medicine 17:2635–2650, method 10: Wilson intervals of
+  each proportion combined through the pair's correlation, corrected by n/2 when positive). Reason:
+  ruin rates are small (0.5% at the capital level), where the Wald interval covers too rarely.
+  Checks: reproduces 8 of Newcombe's published Table III method 10 intervals to 4 decimals;
+  coverage over 4,000 replications of 1,000 paired books: t interval on a skewed money metric
+  0.948 (criterion 0.95 ± 0.015); Newcombe on correlated ruin 0.5% vs 2.0%: 0.963, and 0.5% vs 0.3%:
+  0.999 (criterion ≥ 0.93; Wald 0.916 and 0.864); identical policies give exactly 0.
+- **Planted bugs, each caught:** θ_ins dropped in replay; catastrophe deaths not scaled to N;
+  credibility Z on observed deaths; Newcombe's φ uncorrected; every evaluation book on the same seed.
