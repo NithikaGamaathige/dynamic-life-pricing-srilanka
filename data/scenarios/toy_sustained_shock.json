@@ -1,0 +1,19 @@
+{
+  "name": "toy_sustained_shock",
+  "status": "toy (Phase 3 testing only; not a Phase 4 scenario, not calibrated)",
+  "seed_id": 901,
+  "theta_pop": {
+    "2021": 1.08,
+    "2022": 1.08,
+    "2023": 1.08,
+    "2024": 1.08,
+    "2025": 1.08
+  },
+  "trend": "central",
+  "macro": "generator",
+  "extra_deaths_per_10000": {},
+  "notes": "Tests replay of a multi-year population shock with no basis risk (theta_ins defaults to theta_pop). The size 1.08 is the Phase 2 evidence value; the 2021-2025 window is invented for testing.",
+  "sources": [
+    "Phase 2 E1 evidence value theta = 1.08 (docs/static_baseline_protocol.md)"
+  ]
+}

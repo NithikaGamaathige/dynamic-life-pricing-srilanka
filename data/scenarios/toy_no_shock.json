@@ -1,0 +1,13 @@
+{
+  "name": "toy_no_shock",
+  "status": "toy (Phase 3 testing only; not a Phase 4 scenario)",
+  "seed_id": 903,
+  "theta_pop": {},
+  "trend": "central",
+  "macro": "generator",
+  "extra_deaths_per_10000": {},
+  "notes": "No shock, central trend: the static policy here must reproduce the no-shock Phase 2 results (ruin at the 0.5% capital level). Used by the E2 checks.",
+  "sources": [
+    "Phase 2 F3 capital (results/tables/capital_no_shock.csv)"
+  ]
+}

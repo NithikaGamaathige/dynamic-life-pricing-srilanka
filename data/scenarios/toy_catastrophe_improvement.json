@@ -1,0 +1,147 @@
+{
+  "name": "toy_catastrophe_improvement",
+  "status": "toy (Phase 3 testing only; not a Phase 4 scenario, not calibrated)",
+  "seed_id": 902,
+  "theta_pop": {
+    "2030": 0.95,
+    "2031": 0.95,
+    "2032": 0.95,
+    "2033": 0.95
+  },
+  "theta_ins": {
+    "2030": 0.97,
+    "2031": 0.97,
+    "2032": 0.97,
+    "2033": 0.97
+  },
+  "trend": "central",
+  "macro": {
+    "2019": {
+      "gdp_growth_pct": 5.43,
+      "ccpi_inflation_pct": 8.29,
+      "tbill_364d_pct": 10.59,
+      "lkr_depreciation_pct": 4.36
+    },
+    "2020": {
+      "gdp_growth_pct": 5.43,
+      "ccpi_inflation_pct": 8.29,
+      "tbill_364d_pct": 10.59,
+      "lkr_depreciation_pct": 4.36
+    },
+    "2021": {
+      "gdp_growth_pct": 5.43,
+      "ccpi_inflation_pct": 8.29,
+      "tbill_364d_pct": 10.59,
+      "lkr_depreciation_pct": 4.36
+    },
+    "2022": {
+      "gdp_growth_pct": 5.43,
+      "ccpi_inflation_pct": 8.29,
+      "tbill_364d_pct": 10.59,
+      "lkr_depreciation_pct": 4.36
+    },
+    "2023": {
+      "gdp_growth_pct": 5.43,
+      "ccpi_inflation_pct": 8.29,
+      "tbill_364d_pct": 10.59,
+      "lkr_depreciation_pct": 4.36
+    },
+    "2024": {
+      "gdp_growth_pct": 5.43,
+      "ccpi_inflation_pct": 8.29,
+      "tbill_364d_pct": 10.59,
+      "lkr_depreciation_pct": 4.36
+    },
+    "2025": {
+      "gdp_growth_pct": 5.43,
+      "ccpi_inflation_pct": 8.29,
+      "tbill_364d_pct": 10.59,
+      "lkr_depreciation_pct": 4.36
+    },
+    "2026": {
+      "gdp_growth_pct": 5.43,
+      "ccpi_inflation_pct": 8.29,
+      "tbill_364d_pct": 10.59,
+      "lkr_depreciation_pct": 4.36
+    },
+    "2027": {
+      "gdp_growth_pct": 5.43,
+      "ccpi_inflation_pct": 8.29,
+      "tbill_364d_pct": 10.59,
+      "lkr_depreciation_pct": 4.36
+    },
+    "2028": {
+      "gdp_growth_pct": 5.43,
+      "ccpi_inflation_pct": 8.29,
+      "tbill_364d_pct": 10.59,
+      "lkr_depreciation_pct": 4.36
+    },
+    "2029": {
+      "gdp_growth_pct": 5.43,
+      "ccpi_inflation_pct": 8.29,
+      "tbill_364d_pct": 10.59,
+      "lkr_depreciation_pct": 4.36
+    },
+    "2030": {
+      "gdp_growth_pct": 5.43,
+      "ccpi_inflation_pct": 8.29,
+      "tbill_364d_pct": 10.59,
+      "lkr_depreciation_pct": 4.36
+    },
+    "2031": {
+      "gdp_growth_pct": 5.43,
+      "ccpi_inflation_pct": 8.29,
+      "tbill_364d_pct": 10.59,
+      "lkr_depreciation_pct": 4.36
+    },
+    "2032": {
+      "gdp_growth_pct": 5.43,
+      "ccpi_inflation_pct": 8.29,
+      "tbill_364d_pct": 10.59,
+      "lkr_depreciation_pct": 4.36
+    },
+    "2033": {
+      "gdp_growth_pct": 5.43,
+      "ccpi_inflation_pct": 8.29,
+      "tbill_364d_pct": 10.59,
+      "lkr_depreciation_pct": 4.36
+    },
+    "2034": {
+      "gdp_growth_pct": 5.43,
+      "ccpi_inflation_pct": 8.29,
+      "tbill_364d_pct": 10.59,
+      "lkr_depreciation_pct": 4.36
+    },
+    "2035": {
+      "gdp_growth_pct": 5.43,
+      "ccpi_inflation_pct": 8.29,
+      "tbill_364d_pct": 10.59,
+      "lkr_depreciation_pct": 4.36
+    },
+    "2036": {
+      "gdp_growth_pct": 5.43,
+      "ccpi_inflation_pct": 8.29,
+      "tbill_364d_pct": 10.59,
+      "lkr_depreciation_pct": 4.36
+    },
+    "2037": {
+      "gdp_growth_pct": 5.43,
+      "ccpi_inflation_pct": 8.29,
+      "tbill_364d_pct": 10.59,
+      "lkr_depreciation_pct": 4.36
+    },
+    "2038": {
+      "gdp_growth_pct": 5.43,
+      "ccpi_inflation_pct": 8.29,
+      "tbill_364d_pct": 10.59,
+      "lkr_depreciation_pct": 4.36
+    }
+  },
+  "extra_deaths_per_10000": {
+    "2019": 5
+  },
+  "notes": "Tests three replay features: catastrophe deaths (5 per 10,000 policies in 2019), mortality improvement (theta < 1) with basis risk (theta_ins differs from theta_pop), and an explicit macro path (the 2001-2018 means, rounded, in every year). All values invented for testing.",
+  "sources": [
+    "None: invented test values"
+  ]
+}
