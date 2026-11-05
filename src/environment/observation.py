@@ -17,6 +17,9 @@ year t - 1 or earlier (national data: year t - lag). Eleven features, each scale
                                    364-day T-bill, LKR/USD depreciation
 Every feature is clipped to [-10, 10]; values that far out would indicate a bug.
 E_t is the expected deaths on the basis: IN_t * alpha * q_pop(central) (B2).
+If no lives were in force in the years an A/E feature covers (expected deaths 0, possible only in
+an evaluation scenario where q reaches 1), that feature is 0: there is no experience to read
+(Stage D7 change, 5 Nov 2026). A non-finite feature raises an error instead of reaching the agent.
 
 Protocol: docs/environment_protocol.md section 7.
 """
@@ -39,6 +42,11 @@ MOVING_WINDOW = 3
 ACTION_HALF_RANGE = 0.2
 
 
+def _ae_minus_1(deaths, expected):
+    """A/E - 1, or 0 when nothing was expected (no lives in force: no experience)."""
+    return deaths / expected - 1.0 if expected > 0 else 0.0
+
+
 def build_observation(t, n, surplus_t, u, i, own_deaths, own_expected, national_ae, m_prev, macro,
                       lag=1, window=MOVING_WINDOW, terminal=False):
     """Observation for the decision at the start of policy year t (1 <= t <= n - 1).
@@ -56,12 +64,14 @@ def build_observation(t, n, surplus_t, u, i, own_deaths, own_expected, national_
     x = np.empty(N_FEATURES)
     x[0] = (n - t) / n
     x[1] = surplus_t / (u * (1 + i) ** t)
-    x[2] = D[-1] / E[-1] - 1.0
-    x[3] = D.sum() / E.sum() - 1.0
-    x[4] = D[w0:].sum() / E[w0:].sum() - 1.0
+    x[2] = _ae_minus_1(D[-1], E[-1])
+    x[3] = _ae_minus_1(D.sum(), E.sum())
+    x[4] = _ae_minus_1(D[w0:].sum(), E[w0:].sum())
     x[5] = nat
     x[6] = (m_prev - 1.0) / ACTION_HALF_RANGE
     x[7:11] = standardise(macro[t - 1])
+    if not np.all(np.isfinite(x)):
+        raise ValueError(f"non-finite observation at t = {t}: {x}")
     return np.clip(x, OBS_LOW, OBS_HIGH).astype(np.float32)
 
 
@@ -123,6 +133,19 @@ def check_b8():
     # (6) the terminal observation (t = n) is allowed only when asked for, with time remaining 0
     term = build_observation(n, n, s_t, u, i, own_D, own_E, nat, 1.0, macro, terminal=True)
     assert term[0] == 0.0 and term.shape == (N_FEATURES,)
+    # (7) a book with no lives left (q capped at 1 in a scenario): A/E features 0, never NaN;
+    #     a non-finite input is refused rather than passed to the agent
+    D0, E0 = own_D.copy(), own_E.copy()
+    D0[6:], E0[6:] = 0.0, 0.0                                   # everyone died in year 5
+    for t0 in (7, 8, 9, 12):
+        o = build_observation(t0, n, s_t, u, i, D0, E0, nat, 1.0, macro)
+        assert np.all(np.isfinite(o)) and o[2] == 0.0
+        assert o[4] == (0.0 if t0 >= 9 else np.float32(_ae_minus_1(D0[t0 - 3:t0].sum(), E0[t0 - 3:t0].sum())))
+    try:
+        build_observation(5, n, np.nan, u, i, own_D, own_E, nat, 1.0, macro)
+        raise AssertionError("non-finite observation NOT refused")
+    except ValueError:
+        pass
     return obs
 
 
@@ -135,6 +158,7 @@ def main():
           "feature is 0 before data exist")
     print("  on-track book reads surplus 1 and A/E 0; extreme values clipped; decision years outside 1..n-1 refused "
           "(t = n allowed only as the terminal observation)")
+    print("  no lives left: A/E features read 0 (no experience), never NaN; non-finite values refused")
     print("B8 observation builder: PASS")
 
 

@@ -25,6 +25,8 @@ TRUE mortality of the current year, because that is what drives the year's death
 The expected shaping is the EXACT expectation over this year's binomial deaths (sum over the
 binomial support with mass below 1e-15 at each end dropped), not Phi at the expected surplus.
 Catastrophe claims (scenarios only) are not part of this expectation; training has none.
+With no lives left (possible only in a scenario where q reaches 1) the recovery allowance is 0
+(Stage D7 change, 5 Nov 2026): there are no premiums left to recover from.
 
 Protocol: docs/environment_protocol.md section 8.
 """
@@ -78,6 +80,8 @@ def reference_multiplier(q_true, V, P, t, i, in_force, surplus_t, u, S=A.SUM_ASS
     _, a = remaining_apvs(q_true, t, i)
     m_f = fair_multiplier(q_true, V, P, t, i, S)
     deficit = u * (1 + i) ** t - surplus_t
+    if in_force <= 0:                     # no lives left (scenario with q = 1): nothing to recover from
+        return m_f, m_f, deficit
     return m_f + max(0.0, deficit) / (in_force * P * S * a), m_f, deficit
 
 
@@ -181,6 +185,9 @@ def check_b7():
         assert (m_ref > m_f) == expect_gt and (de > 0) == expect_gt
         assert overcharge(1.0, m_ref, st.in_force, P, E0) == 0.0
     assert overcharge(1.2, 1.0, 1000, P, E0) > 0
+    # no lives left (Stage D7 change): no recovery allowance, no division by zero, no overcharge
+    m_ref, m_f, de = reference_multiplier(q, V, P, 5, c.i, 0.0, -5.0, u)
+    assert m_ref == m_f and de > 0 and overcharge(1.2, m_ref, 0.0, P, E0) == 0.0
 
     # (5) expected shaping: truncated support = full support (< 1e-12) and = Monte Carlo mean
     st = start_state(c.N, u)
@@ -255,6 +262,7 @@ def main():
     print(f"  realised shaping telescopes over 200 episodes (max error {r['telescope']:.1e}); Phi = 0 at terminal states")
     print("  component signs correct; static m = 1 with no ruin: fairness, smoothness and ruin terms all 0")
     print("  q_fair (amendment 3) changes only the fairness reference, never the shaping")
+    print("  no lives left: no recovery allowance and no division by zero")
     print("B7 reward module: PASS")
 
 
