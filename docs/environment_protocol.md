@@ -420,7 +420,7 @@ on some machines (like the NumPy-version caveat in Phase 2). Package versions, `
 are recorded with every run.
 
 **Open, to settle at training time:** whether an agent is trained for Male 60/10, and the optional 75%
-no-shock sensitivity (§4).
+no-shock sensitivity (§4). *Decided 6 Nov 2026 (§20, A5): neither.*
 
 ## 14 · Limits stated openly
 
@@ -925,3 +925,28 @@ and with no lives left the recovery allowance is 0. No value changes while lives
   is next; the budget per run will be set from the first learning curve."
 - **G3 tag.** `phase3-environment`, on the commit that adds this note and the manifest
   (`models/environment_spec.json` is part of that commit's tree).
+
+## 20 · Training protocol (Phase 3b), locked 6 Nov 2026 before any training run
+
+Plan: `Phase3b_Training_Plan.docx` (6 Nov 2026). Integrity rules: no stress scenario is run during
+Phase 3b (validation and pathology checks use training-generator books with check seeds); the
+budget rule is fixed here before run 1; nothing about the reward or the environment changes because
+results look weak (A8-g); every run is recorded next to its model.
+
+| ID | Decision (6 Nov 2026) | Reason |
+|---|---|---|
+| A1 PPO hyperparameters | stable-baselines3 2.8.0 defaults, untuned: learning rate 3×10⁻⁴ constant, `n_steps` 2,048, batch 64, 10 epochs, GAE λ 0.95, clip 0.2, entropy 0, value-loss weight 0.5, gradient clip 0.5, advantage normalisation on, `MlpPolicy` (two hidden layers of 64, separate policy and value networks); γ = 0.99 (failure mode 11); no VecNormalize (A7-c); CPU | No researcher degrees of freedom; the constant learning rate makes a checkpoint at step B identical to a B-step run |
+| A2 Training budget (IMPORTANT) | Run 1 (main, seed 1) trains to a cap of 2,048,000 steps with a checkpoint every 102,400 steps (50 rollouts of 2,048; 20 checkpoints). Each checkpoint is scored on the same 1,000 validation books from the training generator (book seeds (20261105, 3, 100, j), training mode, main reward, deterministic actions): the mean return. B = the earliest checkpoint ≥ 512,000 such that no later checkpoint's mean return exceeds it by more than 2 paired SE (SE of the per-book difference). If B > 1,536,000, run 1 is retrained from scratch to 4,096,000 (40 checkpoints; the first 2,048,000 reproduce) and the rule is applied again | Too little training would make RL look bad for reasons unrelated to dynamic pricing; the rule reads the learning curve by a criterion fixed before the curve exists. Checkpoints at whole rollouts so a checkpoint equals a run of that length |
+| A3 One budget | All runs train exactly B steps; run 1's agent is its checkpoint at B; learning curves of every run are reported | Comparisons differ only in what they are meant to vary |
+| A4 Seeds | PPO seed = run number: runs 1–5 (main) seeds 1–5; runs 6–12 seeds 6–12. Seeds 998 (F1) and 999 (F3) are never reused | Independent training books for every run |
+| A5 Extra runs | Neither a Male 60/10 agent nor the 75% no-shock run (§4, §13). The 75% share would reopen the frozen environment (the 50% share is a constant in `shocks.py`); the question behind it is answered by each agent's no-shock behaviour against the 1.86% yardstick (`pv_above_reference`, F2). Both listed as future work | Scope; the environment stays frozen |
+| A6 Models | Final agents and run 1's checkpoints committed to git under `models/agents/` (about 150 KB each), fingerprints in `models/agents_spec.json`; TensorBoard logs not in git | Retraining may not reproduce byte for byte (C5-a); Phase 4 and SHAP must use the exact files |
+
+**Order of work.** B (code: run table, training script, validation scorer with the budget rule
+tested on made-up curves, determinism check) → C (run 1 to the cap; learning curve; B recorded
+here and committed before any other run) → D (runs 2–12 at B: main seeds first, then α 0.5 and
+0.7, the two variants, the three sensitivities) → E (pathology check of every agent, P1–P4; a fix
+only if triggered, at most two retrains, dated amendment) → F (freeze the agents, close out, tag
+`phase3-training`).
+
+**Budget B (filled at C3, before run 2):** _pending_.
