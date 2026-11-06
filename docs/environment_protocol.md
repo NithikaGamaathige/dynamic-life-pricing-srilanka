@@ -949,7 +949,23 @@ here and committed before any other run) → D (runs 2–12 at B: main seeds fir
 only if triggered, at most two retrains, dated amendment) → F (freeze the agents, close out, tag
 `phase3-training`).
 
-**Budget B (filled at C3, before run 2):** _pending_.
+**Budget B (filled at C3, 6 Nov 2026, before run 2): B = 716,800 steps (7 checkpoints, 350 rollouts).**
+Run 1 (main, seed 1) trained to the cap of 2,048,000 steps (about 70 min on Nithika's laptop) and its 20
+checkpoints were scored on the 1,000 validation books (`results/tables/learning_curve_run01.csv`,
+`results/figures/learning_curve_run01.png`). Mean validation score by checkpoint (×10⁻⁴): −379, −197,
+−126, −172, −177, −173, −139, −130, −173, −99, −81, −76, −101, −126, −132, −118, −128, −206, −129, −76;
+static premium on the same books −439. The A2 rule gives B = 716,800: no later checkpoint beats it by
+more than 2 paired SE. B is below 1,536,000, so no extension. Read with care: later checkpoints have
+higher point estimates (best −76 at 1,228,800 and 2,048,000, against −139 at B), but within the
+rule's threshold; the curve fluctuates by checkpoint, as PPO policies do. The rule was fixed before
+the curve existed and is applied as written. The validation books are training-generator books, so
+the comparison with static here is a training diagnostic, not a Phase 4 result.
+Consequences (A3, C4): runs 2–12 train exactly 716,800 steps. Run 1's agent is its checkpoint
+`models/agents/run_01_checkpoints/step_0716800.zip`; `models/agents/run_01.zip` is the 2,048,000-step
+model of the cap run, kept for the record (Stage F's agent loader maps run 1 to the checkpoint).
+**B4 on Nithika's laptop (8 torch threads):** the same seed twice gives identical weights, and a
+10,240-step run equals the 20,480-step run's checkpoint at 10,240 (largest difference 0 in both). So
+the C5-a threading caveat did not arise, and run 1's checkpoint at B is exactly a B-step agent.
 
 **Stage B — training code (6 Nov 2026).**
 - **B1 run table (`src/agents/runs.py`).** The 12 rows of §13 with seeds 1–12; the PPO settings of
