@@ -640,3 +640,37 @@ from it). Values are Both / Male / Female unless stated.
 - G2 (3 Nov 2026): documentation finished — protocol §11 (departures from the plan), README status and Phase 2 reproduce steps, CLAUDE.md Phase 2 section; no data change.
 - G3 (3 Nov 2026): supervisor note added as protocol §12; decisions in §10 approved verbally by Prof. Perera on 3 Nov 2026; no data change.
 - G4 (3 Nov 2026): Phase 2 checkpoint, annotated tag `phase2-static-baseline`; final rerun passed; baseline fingerprint recorded in protocol §12.
+
+## 14. Phase 4 stress scenarios — sources and derived inputs (6–7 November 2026)
+
+No new raw data file is added in Phase 4. The scenarios are built from data already logged above
+(§§ on UN WPP, DCS and the macro series) and from two cited figures.
+
+**14.1 Solvency II life-catastrophe shock (Easter stress size, B2-a)**
+- Publisher: European Union / EIOPA (Solvency II single rulebook)
+- Item: Commission Delegated Regulation (EU) 2015/35, Article 143 (life-catastrophe risk
+  sub-module): "an instantaneous increase of 0.15 percentage points to the mortality rates"
+  (used for the following 12 months)
+- Source URL: https://www.eiopa.europa.eu/rulebook/solvency-ii-single-rulebook/article-5763_en
+- Accessed: 6 November 2026
+- Used for: 15 extra insured deaths per 10,000 policies in 2019 (`p4_easter2019`, `p4_combined`)
+- Caveat: a European regulatory calibration, not Sri Lankan; to be replaced before the C6 freeze if
+  an IRCSL risk-based-capital catastrophe or pandemic mortality charge is found (protocol B2-a)
+
+**14.2 Easter Sunday attacks death toll (population-rate calculation only)**
+- Item: official toll revised from 359 to 253 on 25 April 2019 (Deputy Defence Minister), as
+  reported by Dawn, 26 April 2019; later reports often cite about 269
+- Source URL: https://www.dawn.com/news/1478528
+- Accessed: 6 November 2026
+- Used for: the scenario note only (about 0.12 deaths per 10,000 population, which rounds to 0 at
+  N = 10,000); not an input to any file
+
+**14.3 Derived Phase 4 tables and files (no new external data)**
+- B1 (6 Nov 2026): `results/tables/p4_theta_pop.csv`, `results/figures/p4_theta_pop.png` from
+  `src/stress_tests/theta_engine.py` — WPP 2024 male deaths and population (§ UN WPP) against the
+  frozen adopted basis; DCS registered deaths 2015–2023 (Exhibit A table and the DCS 2019–2025
+  workbook, 2022–2023 provisional) as a cross-check.
+- B7/B8 (7 Nov 2026): `data/stress_scenarios/*.json` (13 files) and
+  `results/tables/p4_scenario_summary.csv` from `src/stress_tests/write_scenarios.py`; inputs are
+  the B1 table, the frozen basis (fast-improvement dk path), the macro CSV (actual 2019–2023, then
+  the 2001–2018 means) and 14.1.

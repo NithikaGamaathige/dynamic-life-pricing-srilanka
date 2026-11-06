@@ -1,0 +1,158 @@
+{
+  "name": "p4_fast_improvement",
+  "status": "Phase 4 stress scenario, calibrated at B7 (7 Nov 2026); frozen at C6",
+  "seed_id": 4,
+  "theta_pop": {},
+  "trend": {
+    "dk": {
+      "2019": -1.3030319417904521,
+      "2020": -2.2858280894589864,
+      "2021": -3.2267657649766406,
+      "2022": -4.149094134364161,
+      "2023": -5.061029410738328,
+      "2024": -5.966433459392782,
+      "2025": -6.867416212247518,
+      "2026": -7.765246281122259,
+      "2027": -8.660739478065027,
+      "2028": -9.554447455262267,
+      "2029": -10.446758141508006,
+      "2030": -11.337953071449817,
+      "2031": -12.228241948354277,
+      "2032": -13.117784424157978,
+      "2033": -14.00670433663586,
+      "2034": -14.895099308073807,
+      "2035": -15.783047390217703,
+      "2036": -16.670611771192792,
+      "2037": -17.557844177341433,
+      "2038": -18.444787375940567
+    }
+  },
+  "macro": {
+    "2019": {
+      "gdp_growth_pct": -0.220483886824823,
+      "ccpi_inflation_pct": 3.52839358231811,
+      "tbill_364d_pct": 8.45,
+      "lkr_depreciation_pct": 10.02066935314707
+    },
+    "2020": {
+      "gdp_growth_pct": -4.62451503712715,
+      "ccpi_inflation_pct": 6.15394508391738,
+      "tbill_364d_pct": 5.05,
+      "lkr_depreciation_pct": 3.8309522491945414
+    },
+    "2021": {
+      "gdp_growth_pct": 4.2074764950026,
+      "ccpi_inflation_pct": 7.01478071238195,
+      "tbill_364d_pct": 8.24,
+      "lkr_depreciation_pct": 7.0971375310260765
+    },
+    "2022": {
+      "gdp_growth_pct": -7.34919311146656,
+      "ccpi_inflation_pct": 49.7211021114327,
+      "tbill_364d_pct": 29.27,
+      "lkr_depreciation_pct": 62.31921271292782
+    },
+    "2023": {
+      "gdp_growth_pct": -2.0289296690344,
+      "ccpi_inflation_pct": 16.5411742279832,
+      "tbill_364d_pct": 12.93,
+      "lkr_depreciation_pct": 1.5106526603636983
+    },
+    "2024": {
+      "gdp_growth_pct": 5.4321203915044824,
+      "ccpi_inflation_pct": 8.292372584455363,
+      "tbill_364d_pct": 10.594444444444443,
+      "lkr_depreciation_pct": 4.35604085911271
+    },
+    "2025": {
+      "gdp_growth_pct": 5.4321203915044824,
+      "ccpi_inflation_pct": 8.292372584455363,
+      "tbill_364d_pct": 10.594444444444443,
+      "lkr_depreciation_pct": 4.35604085911271
+    },
+    "2026": {
+      "gdp_growth_pct": 5.4321203915044824,
+      "ccpi_inflation_pct": 8.292372584455363,
+      "tbill_364d_pct": 10.594444444444443,
+      "lkr_depreciation_pct": 4.35604085911271
+    },
+    "2027": {
+      "gdp_growth_pct": 5.4321203915044824,
+      "ccpi_inflation_pct": 8.292372584455363,
+      "tbill_364d_pct": 10.594444444444443,
+      "lkr_depreciation_pct": 4.35604085911271
+    },
+    "2028": {
+      "gdp_growth_pct": 5.4321203915044824,
+      "ccpi_inflation_pct": 8.292372584455363,
+      "tbill_364d_pct": 10.594444444444443,
+      "lkr_depreciation_pct": 4.35604085911271
+    },
+    "2029": {
+      "gdp_growth_pct": 5.4321203915044824,
+      "ccpi_inflation_pct": 8.292372584455363,
+      "tbill_364d_pct": 10.594444444444443,
+      "lkr_depreciation_pct": 4.35604085911271
+    },
+    "2030": {
+      "gdp_growth_pct": 5.4321203915044824,
+      "ccpi_inflation_pct": 8.292372584455363,
+      "tbill_364d_pct": 10.594444444444443,
+      "lkr_depreciation_pct": 4.35604085911271
+    },
+    "2031": {
+      "gdp_growth_pct": 5.4321203915044824,
+      "ccpi_inflation_pct": 8.292372584455363,
+      "tbill_364d_pct": 10.594444444444443,
+      "lkr_depreciation_pct": 4.35604085911271
+    },
+    "2032": {
+      "gdp_growth_pct": 5.4321203915044824,
+      "ccpi_inflation_pct": 8.292372584455363,
+      "tbill_364d_pct": 10.594444444444443,
+      "lkr_depreciation_pct": 4.35604085911271
+    },
+    "2033": {
+      "gdp_growth_pct": 5.4321203915044824,
+      "ccpi_inflation_pct": 8.292372584455363,
+      "tbill_364d_pct": 10.594444444444443,
+      "lkr_depreciation_pct": 4.35604085911271
+    },
+    "2034": {
+      "gdp_growth_pct": 5.4321203915044824,
+      "ccpi_inflation_pct": 8.292372584455363,
+      "tbill_364d_pct": 10.594444444444443,
+      "lkr_depreciation_pct": 4.35604085911271
+    },
+    "2035": {
+      "gdp_growth_pct": 5.4321203915044824,
+      "ccpi_inflation_pct": 8.292372584455363,
+      "tbill_364d_pct": 10.594444444444443,
+      "lkr_depreciation_pct": 4.35604085911271
+    },
+    "2036": {
+      "gdp_growth_pct": 5.4321203915044824,
+      "ccpi_inflation_pct": 8.292372584455363,
+      "tbill_364d_pct": 10.594444444444443,
+      "lkr_depreciation_pct": 4.35604085911271
+    },
+    "2037": {
+      "gdp_growth_pct": 5.4321203915044824,
+      "ccpi_inflation_pct": 8.292372584455363,
+      "tbill_364d_pct": 10.594444444444443,
+      "lkr_depreciation_pct": 4.35604085911271
+    },
+    "2038": {
+      "gdp_growth_pct": 5.4321203915044824,
+      "ccpi_inflation_pct": 8.292372584455363,
+      "tbill_364d_pct": 10.594444444444443,
+      "lkr_depreciation_pct": 4.35604085911271
+    }
+  },
+  "extra_deaths_per_10000": {},
+  "notes": "Male 40/20 book issued 1 Jan 2019 (age 40 + year - 2019). Macro: actual 2019-2023, then the 2001-2018 means (A5-d). Years not listed have theta = 1 (A5-c, B-w). Fast improvement, adversarial (B6-a): trend dk = k_central - 1.96 sd of the frozen adopted forecast each year from 2019 (the lower edge of the pointwise 95% prediction interval, drift uncertainty included); theta = 1. Replayed dk, so the fairness reference learns it year by year (realised to t - 1, then the drift).",
+  "sources": [
+    "Frozen Lee-Carter basis, adopted, Male (models/lee_carter_basis_male.npz)",
+    "World Bank Open Data (GDP growth, CPI inflation, LKR/USD) and CBSL Annual Economic Review (364-day T-bill), data/raw/cbsl/cbsl_macro_annual_2000_2023.csv"
+  ]
+}

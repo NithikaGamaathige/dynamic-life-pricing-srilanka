@@ -189,14 +189,15 @@ Historical scenarios replay 2019–2023 at the book's ages.
 | B-w | **Each historical scenario carries only its own event years** from the B1 table: Easter 2019; COVID 2020–2021; 2022 crisis 2022–2023; θ = 1 in every other year (and A5-c after 2023). The macro path is A5-d in every scenario | Each historical scenario isolates one event, so its effect can be read on its own; the combined scenario (B5) puts the observed sequence together |
 | B2-a | **Easter catastrophe claims: 15 extra deaths per 10,000 policies in 2019**, the Solvency II standard-formula life-catastrophe shock ("an instantaneous increase of 0.15 percentage points to the mortality rates", Delegated Regulation (EU) 2015/35, Art. 143), a 1-in-200 one-year event. The population-rate calibration is reported in the scenario notes, not run. θ_pop 2019 = 0.987 (B1, own event year). **Conditional:** if an IRCSL risk-based-capital catastrophe or pandemic mortality charge exists, it replaces the Solvency II value before the C6 freeze, by dated note | Population rate: the official toll, revised to 253 on 25 Apr 2019 (later reports cite about 269), over 21.8 million people is about 0.12 per 10,000, which the scenario format rounds to 0 at N = 10,000: the literal scenario would be the control. The stress size is taken from an external regulatory calibration rather than chosen. Claims-concentration framing (claim-discipline rule): no population-rate argument is made |
 
-**Still open (settled with Nithika at the step, before the C6 freeze).**
+| B3-a | **COVID = 2021 only: θ_pop 2021 = 1.1163** (B1, rounded to 4 d.p.); 2020 = 1, its B1 value 0.9723 not used | The frozen fairness reference (`insurance_env._fair_q`) treats every run of consecutive years with θ ≠ 1 as one shock and knows the whole run from the decision after its first year. With the 2020 dip kept, 2020–2021 would be one run and m_ref would price the 2021 spike at the 2021 decision: look-ahead that inflates the oracle (H2a) and shrinks `pv_above_reference` in PPO's favour (H2b condition 2). The 2021-only window is the one Phase 2 §10.7 approved and the H1 prediction note refers to |
+| B4-a | **2022 crisis: θ_pop 2022 = 0.9697, 2023 = 0.9657** (B1, the A5-a rule as pre-committed) with the A5-d macro path | The rule was fixed before its values were computed. DCS all-age registered deaths point the other way (+15% / +13% over the 2015–2019 trend, provisional); recorded, not used. The scenario is mainly a test of reaction to macro inputs. The 2022–2023 run is one two-year episode, so at the 2023 decision the fairness reference already includes 2023's 0.9657 (the protocol's definition of a shock; effect small and favourable) |
+| **B5-a (IMPORTANT)** | **Combined: the Easter 2019 stress (θ 0.9870, 15 extra deaths per 10,000) + θ = 1.1163 for 2021–2025**, with the A5-d macro path (real 2022 crisis); 2020 = 1 | "What if the COVID-era elevation had persisted". The level is the observed 2021 value and the duration (5 years) is the training generator's maximum, so no new number is chosen; size and duration stay within the training envelope, so the test is about combination and timing. The plan's "observed sequence, then persistence" was dropped because the observed 2022–23 values are below the basis. 2020 = 1 keeps the two events separate runs in the fairness reference |
+| B6-a | **Fast improvement: trend dk = k_central − 1.96·sd** of the frozen adopted forecast (pointwise lower edge of the 95% prediction interval, drift uncertainty included), every year 2019–2038; θ = 1 | Uses the basis's own uncertainty, so no new parameter. A replayed dk path lets the fairness reference learn the improvement year by year (realised to t − 1, then the drift: no look-ahead), whereas a θ < 1 run would be known in full after its first year. Book-age q is 3.1% / 9.3% / 10.7% below the basis in 2019 / 2028 / 2038. Outside the training distribution (training never improved faster than the central trend) |
+
+**Still open.**
 
 | ID | Item | Step | Plan recommendation |
 |---|---|---|---|
-| B3-a | Keep the 2020 dip (θ_pop 0.972 < 1) in the COVID scenario | B3 | Keep the observed path |
-| B4-a | 2022–23 mortality component (B1: WPP 0.970 / 0.966 at the book's ages vs DCS all-age 1.149 / 1.131) | B4 | A5-a rule as decided; disagreement recorded |
-| **B5-a (IMPORTANT)** | What "combined" means | B5 | Observed 2019–23 sequence, then rule-based persistence within the training range |
-| B6-a | Fast improvement: Δk path or θ < 1 | B6 | Δk path, after the C3 check |
 | C4-a | What goes into git (per-book files, trajectories) | C4 | Per-book files + trajectory subset, if size allows |
 
 ## 9 · Failure modes to check before trusting any number
@@ -215,6 +216,8 @@ Historical scenarios replay 2019–2023 at the book's ages.
 9. The 2022 depreciation clip not recorded; any other clipped feature not recorded.
 10. Pairing broken: deaths not identical across policies on the same book (checked on every run).
 11. A scenario edited after the C6 freeze without an amendment.
+12. Two different events in adjacent years (no θ = 1 year between them): the frozen fairness reference merges them into one shock and prices the second one early (B3-a). Checked by `write_scenarios.py` check 3.
+13. The B1 table produced under a NumPy version other than the pinned 2.4.6: last-digit differences change the file's bytes (`write_scenarios.py` check 5 refuses a table that differs from a fresh run).
 
 ## 10 · Limits stated openly
 
@@ -281,3 +284,30 @@ outside the training distribution and outside the fairness reference (env Stage 
 data_provenance.md at B7: the revised toll (Dawn, 26 Apr 2019, quoting the Deputy Defence Minister,
 25 Apr 2019) and Delegated Regulation (EU) 2015/35, Art. 143 (EIOPA rulebook). Open question for
 Nithika (SLIC): whether the IRCSL RBC rules carry a catastrophe or pandemic mortality charge.
+
+**B3–B6 decisions, 7 Nov 2026.** Settled with Nithika after reading the frozen fairness code
+(§8): COVID 2021 only; 2022 crisis by the A5-a rule; combined = Easter stress + the 2021 level for
+2021–2025; fast improvement = dk at the lower 95% edge. Nothing had been run on any scenario.
+
+**B7/B8 — scenario files (`src/stress_tests/write_scenarios.py` → `data/stress_scenarios/*.json`,
+`results/tables/p4_scenario_summary.csv`), 7 Nov 2026.** Thirteen files, all with seed_id 4 and
+generated by script: `p4_control`, `p4_easter2019`, `p4_covid2021`, `p4_crisis2022`, `p4_combined`,
+`p4_fast_improvement`, the two β files `p4_covid2021_beta050` / `_beta150` (θ_ins 2021 = 1.0581 /
+1.1745), and random-trend copies `*_rt` of the control and the four θ scenarios for run 11 (the
+fast-improvement file replays its dk path in any setting). θ values are the B1 table rounded to 4
+d.p.; the script first checks that the table on disk equals a fresh B1 recomputation. An existing
+file is never overwritten: identical content is reported "unchanged", different content is refused.
+Checks (all pass): every file passes the frozen `read_scenario`; replay in the environment
+(evaluation mode, Male 40/20, α 0.6; N = 10,000, and 100,000 for control, COVID and combined) gives
+θ_pop, θ_ins, catastrophe deaths (15 and 150), macro, dk and the book's true q exactly; the runs of
+θ_ins ≠ 1 equal the declared events (Easter 2019; COVID 2021; crisis 2022–23; combined 2019 and
+2021–25); fairness timing — COVID: q_fair = basis at the 2021 decision and from 2022 on; combined:
+2021–25 unseen at the 2021 decision, included from the 2022 decision, basis after 2025; fast
+improvement: q_fair uses the realised dk to t − 1, then the drift, at every decision. Rerun:
+byte-identical. B8 record: in every file the 2022 LKR depreciation standardises to 11.07 and is
+clipped to 10 at the 2023 decision (A5-e); the macro values outside the 2001–2018 training range are
+GDP growth 2020, 2022, 2023, T-bill 2020 and 2022, inflation 2022 and depreciation 2022; θ < 1
+appears in Easter (2019, 0.9870), crisis (2022–23) and combined (2019); catastrophe deaths in
+Easter and combined; dk replay only in fast improvement. All of these are outside the training
+distribution (training drew θ ∈ [1.05, 1.50], no catastrophes, macro from 2001–2018).
+Provenance entries added to `docs/data_provenance.md` §14.
