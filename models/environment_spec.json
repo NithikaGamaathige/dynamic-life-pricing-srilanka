@@ -1,0 +1,230 @@
+{
+  "frozen_on": "2026-11-06",
+  "note": "Phase 3 F4: the environment every trained agent and Phase 4 result must come from. Do not edit; a change needs a dated amendment (docs/environment_protocol.md \u00a717).",
+  "files": {
+    "src/environment/inputs.py": "8d8ab941a6cb3ee2a78dc0b1a526b2c4725f1d0b24cadfcf5a803171828d8343",
+    "src/environment/mortality.py": "d3c3ac065c1bd2f9b32661cab5c1d86ccd725aa763bb892bbe13aaa6f7a51184",
+    "src/environment/shocks.py": "3b7b097e9026c408b064a520f1c6c7d36242cafbae5ac5f7a3f76bda2f42d052",
+    "src/environment/macro.py": "8228eb043d6815b395a2380cc06abd35186d81d80f9e360b125c3c0aa8797842",
+    "src/environment/claims.py": "21226e3a487f62a4add15513db5f908163f00c03d8258b6f1f151317b1e6a459",
+    "src/environment/accounts.py": "0f66a702846d066dfe067e53a5de6cdf915fbb9345db6482d90777be40d29853",
+    "src/environment/reward.py": "05b709d55548233b3cad827c9763012864d8a1f12f51f15475c1e933e3fb3144",
+    "src/environment/observation.py": "92b465679f8cfaf9b6c5034c7aaf61e5e804196dc4baf2455e496504c77846d8",
+    "src/environment/insurance_env.py": "4ed46c646fbbb82a65cc6c66a0971997567f071567cbe844a744c33bc4a42efe",
+    "src/environment/reward_config.py": "4bc4e0d641cfbecd482a6e7522913917583eea820149a5012177c2ac65e3263a",
+    "src/environment/scenarios.py": "9a18fd98853f7a64bfad84826458b9aed2992d020b17a6d093109e01b5ab014e",
+    "src/environment/evaluate.py": "87cc8afc79db3b085dce249e64c611424dc4233530da95f3bfc71a2ddb41f442",
+    "src/environment/paired_stats.py": "19db11f2220b92b6c24d9255b816edbf10732b486673284bed3e44c0c146884a",
+    "src/environment/pathology.py": "2bf633bcb70dfd37daa54290c6d41b3e131dd1a6150eed61da621810f1503141",
+    "src/baseline/assumptions.py": "f6b674cef3e09765d39df6d3eee6357c02928b2acc4318be3ed0b60a0070deee",
+    "src/baseline/life_functions.py": "4c869fa14363eeb12f41b471e019efd4a769a81c61ddddef8819a0c6feb57844",
+    "src/baseline/freeze_baseline.py": "4f5a1e9e104e41e7133d43d54f2a1f6292d8e3de5d71c9a01b1cfcd2c0d24ed8",
+    "src/baseline/mortality_input.py": "a9ccf6abc679dcabe186878e17063672670411ae894686a4dd1c6e2ed395c2b3",
+    "src/baseline/reserves.py": "f46d80f87766e74fdfa419e24fde90e2276ab2a0483467bb32095e0ffa84a7c7",
+    "models/static_baseline.json": "b51e0959e8de9d8cf6cca7d05998c6aa6039fba741c495d5eaf0a92114db72c8",
+    "models/lee_carter_basis_male.npz": "b3c33914923a7a8fd6f8a75c717d2c11ee29f2f943bce94027ccb6afd368caf8",
+    "models/lee_carter_basis_male_meta.json": "92f40a97759a7c60cc63073e03835239e319377589766fc0dd45e21524804b6a",
+    "results/tables/capital_no_shock.csv": "b6db64580f7c391867948579d8bec2a9da64712ae200c2335e822fc0e9369cfb",
+    "results/tables/capital_by_alpha.csv": "e4bae6b69ec277a60fd8dff3dd93219c0b701686a33734168c3748db07426e51",
+    "results/tables/reserves.csv": "1a36680264122cea5b6d859e60570cba526869ca63b1acaf38b480fd6b60fdc7",
+    "results/phase2_manifest.sha256": "4c076afd4055257b651923143ad89cf17aa4ac4e341ed00904f34f71ef4fccb0",
+    "data/raw/cbsl/cbsl_macro_annual_2000_2023.csv": "9cb32aa32bf708da239d9c87b10d82f7cc88e0871ce6ec2c9bca9a6c7c32edab",
+    "data/raw/un_wpp/population_single_age_sri_lanka_2000_2023.csv": "dc2cd6e44749fea72fc2479b5dc4e81ef272eaffa7f5a02c730dde32a1c54507",
+    "data/scenarios/toy_catastrophe_improvement.json": "03ab820c88ed84688ff1d3a628c07bc11ebb8a18d7f0d4d3d8554d705813d500",
+    "data/scenarios/toy_no_shock.json": "21e19d9f49b1c55bb69833b323dfc1e56bc0097f61a4b0805bf9db5fb8a96647",
+    "data/scenarios/toy_sustained_shock.json": "7563a6b373542e2c9e594804feee13389bc14fbe757ca54a91acb61985101f4f"
+  },
+  "reward": {
+    "Male 40/20 alpha 0.5 N 10000": {
+      "main": {
+        "lam_fair": "7.178862601665475",
+        "lam_smooth": "1.0",
+        "c_ruin": "1.0",
+        "phi": "Potential(-1.0 * N(-2.5758 rho))",
+        "gamma": "0.99"
+      },
+      "fairness": {
+        "lam_fair": "28.7154504066619",
+        "lam_smooth": "1.0",
+        "c_ruin": "1.0",
+        "phi": "Potential(-1.0 * N(-2.5758 rho))",
+        "gamma": "0.99"
+      },
+      "solvency": {
+        "lam_fair": "7.178862601665475",
+        "lam_smooth": "1.0",
+        "c_ruin": "4.0",
+        "phi": "Potential(-4.0 * N(-2.5758 rho))",
+        "gamma": "0.99"
+      }
+    },
+    "Male 40/20 alpha 0.6 N 10000": {
+      "main": {
+        "lam_fair": "7.945538966200599",
+        "lam_smooth": "1.0",
+        "c_ruin": "1.0",
+        "phi": "Potential(-1.0 * N(-2.5758 rho))",
+        "gamma": "0.99"
+      },
+      "fairness": {
+        "lam_fair": "31.782155864802395",
+        "lam_smooth": "1.0",
+        "c_ruin": "1.0",
+        "phi": "Potential(-1.0 * N(-2.5758 rho))",
+        "gamma": "0.99"
+      },
+      "solvency": {
+        "lam_fair": "7.945538966200599",
+        "lam_smooth": "1.0",
+        "c_ruin": "4.0",
+        "phi": "Potential(-4.0 * N(-2.5758 rho))",
+        "gamma": "0.99"
+      }
+    },
+    "Male 40/20 alpha 0.7 N 10000": {
+      "main": {
+        "lam_fair": "8.531186620770132",
+        "lam_smooth": "1.0",
+        "c_ruin": "1.0",
+        "phi": "Potential(-1.0 * N(-2.5758 rho))",
+        "gamma": "0.99"
+      },
+      "fairness": {
+        "lam_fair": "34.12474648308053",
+        "lam_smooth": "1.0",
+        "c_ruin": "1.0",
+        "phi": "Potential(-1.0 * N(-2.5758 rho))",
+        "gamma": "0.99"
+      },
+      "solvency": {
+        "lam_fair": "8.531186620770132",
+        "lam_smooth": "1.0",
+        "c_ruin": "4.0",
+        "phi": "Potential(-4.0 * N(-2.5758 rho))",
+        "gamma": "0.99"
+      }
+    },
+    "Male 40/20 alpha 0.6 N 100000": {
+      "main": {
+        "lam_fair": "25.228696735845553",
+        "lam_smooth": "1.0",
+        "c_ruin": "1.0",
+        "phi": "Potential(-1.0 * N(-2.5758 rho))",
+        "gamma": "0.99"
+      },
+      "fairness": {
+        "lam_fair": "100.91478694338221",
+        "lam_smooth": "1.0",
+        "c_ruin": "1.0",
+        "phi": "Potential(-1.0 * N(-2.5758 rho))",
+        "gamma": "0.99"
+      },
+      "solvency": {
+        "lam_fair": "25.228696735845553",
+        "lam_smooth": "1.0",
+        "c_ruin": "4.0",
+        "phi": "Potential(-4.0 * N(-2.5758 rho))",
+        "gamma": "0.99"
+      }
+    },
+    "Male 60/10 alpha 0.5 N 10000": {
+      "main": {
+        "lam_fair": "11.647281040401872",
+        "lam_smooth": "1.0",
+        "c_ruin": "1.0",
+        "phi": "Potential(-1.0 * N(-2.5758 rho))",
+        "gamma": "0.99"
+      },
+      "fairness": {
+        "lam_fair": "46.58912416160749",
+        "lam_smooth": "1.0",
+        "c_ruin": "1.0",
+        "phi": "Potential(-1.0 * N(-2.5758 rho))",
+        "gamma": "0.99"
+      },
+      "solvency": {
+        "lam_fair": "11.647281040401872",
+        "lam_smooth": "1.0",
+        "c_ruin": "4.0",
+        "phi": "Potential(-4.0 * N(-2.5758 rho))",
+        "gamma": "0.99"
+      }
+    },
+    "Male 60/10 alpha 0.6 N 10000": {
+      "main": {
+        "lam_fair": "12.743798569079566",
+        "lam_smooth": "1.0",
+        "c_ruin": "1.0",
+        "phi": "Potential(-1.0 * N(-2.5758 rho))",
+        "gamma": "0.99"
+      },
+      "fairness": {
+        "lam_fair": "50.97519427631826",
+        "lam_smooth": "1.0",
+        "c_ruin": "1.0",
+        "phi": "Potential(-1.0 * N(-2.5758 rho))",
+        "gamma": "0.99"
+      },
+      "solvency": {
+        "lam_fair": "12.743798569079566",
+        "lam_smooth": "1.0",
+        "c_ruin": "4.0",
+        "phi": "Potential(-4.0 * N(-2.5758 rho))",
+        "gamma": "0.99"
+      }
+    },
+    "Male 60/10 alpha 0.7 N 10000": {
+      "main": {
+        "lam_fair": "13.787426525394752",
+        "lam_smooth": "1.0",
+        "c_ruin": "1.0",
+        "phi": "Potential(-1.0 * N(-2.5758 rho))",
+        "gamma": "0.99"
+      },
+      "fairness": {
+        "lam_fair": "55.14970610157901",
+        "lam_smooth": "1.0",
+        "c_ruin": "1.0",
+        "phi": "Potential(-1.0 * N(-2.5758 rho))",
+        "gamma": "0.99"
+      },
+      "solvency": {
+        "lam_fair": "13.787426525394752",
+        "lam_smooth": "1.0",
+        "c_ruin": "4.0",
+        "phi": "Potential(-4.0 * N(-2.5758 rho))",
+        "gamma": "0.99"
+      }
+    },
+    "Male 60/10 alpha 0.6 N 100000": {
+      "main": {
+        "lam_fair": "40.55217535310723",
+        "lam_smooth": "1.0",
+        "c_ruin": "1.0",
+        "phi": "Potential(-1.0 * N(-2.5758 rho))",
+        "gamma": "0.99"
+      },
+      "fairness": {
+        "lam_fair": "162.20870141242892",
+        "lam_smooth": "1.0",
+        "c_ruin": "1.0",
+        "phi": "Potential(-1.0 * N(-2.5758 rho))",
+        "gamma": "0.99"
+      },
+      "solvency": {
+        "lam_fair": "40.55217535310723",
+        "lam_smooth": "1.0",
+        "c_ruin": "4.0",
+        "phi": "Potential(-4.0 * N(-2.5758 rho))",
+        "gamma": "0.99"
+      }
+    }
+  },
+  "packages": {
+    "numpy": "2.4.6",
+    "scipy": "1.17.1",
+    "gymnasium": "1.2.3",
+    "stable_baselines3": "2.8.0",
+    "torch": "2.12.0+cpu"
+  }
+}
