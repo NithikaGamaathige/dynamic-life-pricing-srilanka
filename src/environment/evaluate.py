@@ -36,6 +36,11 @@ training shock) and the environment must be in evaluation mode. Metrics per book
   pv_policyholder_cost   PV at issue of extra premiums paid, sum_t v^t (m_t - 1) IN_t P S, LKR m
                          (negative = a discount)
   pv_shortfall           PV at issue of the deficit at expiry, v^n max(0, -terminal surplus), LKR m
+  pv_above_reference     PV at issue of premium charged above the fairness reference m_ref (the fair
+                         multiplier plus the recovery allowance, A8-a, amendment 3),
+                         sum_t v^t max(0, m_t - m_ref_t) IN_t P S, LKR m: the part of any loading that
+                         is a pure margin; pv_policyholder_cost minus it is the part allowed as
+                         recovery or justified by a shock (reminder #8; added at F2, 6 Nov 2026)
   total_deaths           the book's deaths (identical across policies: the pairing)
 After a ruin the premium is frozen at m = 1 (A6-a); every metric uses the multiplier charged.
 
@@ -56,7 +61,7 @@ from scenarios import load_scenario
 
 FULL_CREDIBILITY = 1082              # (z_0.95 / 0.05)^2 = (1.645 / 0.05)^2, rounded as in the literature
 METRICS = ["insolvent", "ruin_year", "terminal_surplus", "min_surplus", "min_surplus_ratio", "mean_m",
-           "premium_volatility", "pv_policyholder_cost", "pv_shortfall", "total_deaths"]
+           "premium_volatility", "pv_policyholder_cost", "pv_shortfall", "pv_above_reference", "total_deaths"]
 
 
 def m_to_action(m):
@@ -137,6 +142,7 @@ def run_one(policy, env, sc, seed_id, j):
     obs, info = env.reset(options={"book_seed": (SEED_ROOT, TAG_EVAL, seed_id, j), "scenario": sc})
     IN = [float(c.N)]                                   # in-force at the start of each year
     deaths, expected, m, surplus = [info["deaths"]], [c.N * q[0]], [info["m"]], [info["surplus"]]
+    m_ref = [np.nan]                                    # no decision (and no reference) in year 0
     for t in range(1, n):
         known = {"t": t, "deaths": np.array(deaths), "expected": np.array(expected)}
         a = policy.act(obs, known)
@@ -147,8 +153,9 @@ def run_one(policy, env, sc, seed_id, j):
         expected.append(IN[t] * q[t])
         m.append(info["m"])
         surplus.append(info["surplus"])
+        m_ref.append(info["reward_components"]["m_ref"])
     assert term, "evaluation book did not run to the end of the term"
-    IN, m, surplus = np.array(IN), np.array(m), np.array(surplus)
+    IN, m, surplus, m_ref = np.array(IN), np.array(m), np.array(surplus), np.array(m_ref)
     path = u * (1 + i) ** np.arange(1, n + 1)
     dm = np.diff(m)                                     # changes at the decisions t = 1..n-1
     ry = info["ruin_year"]
@@ -157,8 +164,10 @@ def run_one(policy, env, sc, seed_id, j):
                "min_surplus_ratio": float((surplus / path).min()), "mean_m": float(m[1:].mean()),
                "premium_volatility": float(np.sqrt(np.mean(dm ** 2))),
                "pv_policyholder_cost": float(np.sum(v ** np.arange(n) * (m - 1.0) * IN * P)),
-               "pv_shortfall": float(v ** n * max(0.0, -surplus[-1])), "total_deaths": float(np.sum(deaths))}
-    return metrics, {"in_force": IN, "deaths": np.array(deaths), "m": m, "surplus": surplus}
+               "pv_shortfall": float(v ** n * max(0.0, -surplus[-1])),
+               "pv_above_reference": float(np.sum((v ** np.arange(n) * np.maximum(0.0, m - m_ref) * IN * P)[1:])),
+               "total_deaths": float(np.sum(deaths))}
+    return metrics, {"in_force": IN, "deaths": np.array(deaths), "m": m, "surplus": surplus, "m_ref": m_ref}
 
 
 def evaluate(policy, env, scenario_file, books=1_000):
@@ -233,6 +242,17 @@ def check_e2():
                 assert abs(met["pv_policyholder_cost"] - np.sum(vv * (rec["m"] - 1) * b["in_force"][:n] * P)) < 1e-9
                 assert abs(met["terminal_surplus"] - S[-1]) < 1e-9 and abs(met["min_surplus"] - S.min()) < 1e-9
                 assert abs(met["pv_shortfall"] - max(0.0, -S[-1]) / (1 + i) ** n) < 1e-9
+                # margin above the fairness reference, from the reference recomputed by the reward module
+                from reward import reference_multiplier
+                above = 0.0
+                for t in range(1, n):
+                    st_surplus = rec["surplus"][t - 1]
+                    mr, _, _ = reference_multiplier(env._fair_q(t), V, P, t, i, b["in_force"][t], st_surplus, u)
+                    assert abs(mr - rec["m_ref"][t]) < 1e-12
+                    above += max(0.0, rec["m"][t] - mr) * b["in_force"][t] * P / (1 + i) ** t
+                assert abs(met["pv_above_reference"] - above) < 1e-9
+                if policy.name == "static":                 # m = 1 never exceeds the reference
+                    assert met["pv_above_reference"] < 1e-9
                 deaths_by_policy.setdefault(j, []).append(met["total_deaths"])
                 if policy.name == "credibility":            # the rule, recomputed from the book's own A/E basis
                     for t in range(1, n):
@@ -319,8 +339,9 @@ def main():
     r = check_e2()
     print("E2 policy interface and evaluation runner:")
     print("  wiring: 100 books x 4 policies (static, credibility, random, constant 0.9) x Male 40/20 and 60/10 on the toy")
-    print("     sustained shock: surplus path, ruin flag and year, terminal and minimum surplus, PV policyholder cost and")
-    print("     PV shortfall equal a hand calculation; m = 1 after ruin; every policy saw the same deaths (pairing)")
+    print("     sustained shock: surplus path, ruin flag and year, terminal and minimum surplus, PV policyholder cost,")
+    print("     PV shortfall and PV above the fairness reference equal a hand calculation; static is never above the")
+    print("     reference; m = 1 after ruin; every policy saw the same deaths (pairing)")
     print("  credibility rule (limited fluctuation, 1,082 expected deaths, own book): equals a recomputation from the")
     print("     book's A/E; Z for Male 40/20 at decision t = 1 / 5 / 10 / 19: " +
           " / ".join(f"{z:.3f}" for z in r["Z"].values()))
