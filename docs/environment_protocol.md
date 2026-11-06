@@ -301,7 +301,8 @@ carry 0.917¹⁷ ≈ 0.23 of the weight of one in year 1, undervaluing late-term
 
 **Why expected shaping.** One year's death luck (±26% for 40/20) would otherwise dominate every
 reward. Because the exact conditional expectation is used (not Φ at the expected surplus), the
-expected return is unchanged and the shaping guarantee still holds.
+expected return is unchanged and the shaping guarantee still holds. *(Corrected at F2, 6 Nov 2026:
+this reason was overstated; the audit measured the effect, and the choice is kept. See §19, Stage F.)*
 
 **Calibration procedure (A8-g).**
 1. Each weight is set by a written rule with an actuarial reading, e.g. λ_fair just large enough that
@@ -317,7 +318,7 @@ expected return is unchanged and the shaping guarantee still holds.
    nothing changes, even if results look weak. If one is triggered, find the cause first (usually a
    bug or scaling), fix it, retrain at most twice, and record an amendment (§17).
 
-**Pathology criteria (starting list; thresholds fixed at F2):**
+**Pathology criteria (thresholds fixed at F2, 6 Nov 2026: see "Weights and Φ" below):**
 - the action barely changes across states;
 - the action sits at a bound in more than 95% of steps;
 - a policy sweep is flat in the mortality signals or in the surplus ratio;
@@ -328,7 +329,12 @@ This replaces the research plan's open-ended loop (step 3.4: train, inspect, adj
 **Checks (B7).** Signs; the discounted shaping terms telescope; the static policy in a no-shock world
 has O_t = 0 exactly; m^f_t = 1 exactly with no shock; typical magnitudes of order 1.
 
-**Weights and Φ (filled at F2, before training):** _pending_.
+**Weights and Φ (fixed at F2, 6 Nov 2026, before training; `src/environment/reward_config.py`):**
+in units of the capital u, C_ruin = 1; λ_fair = E₀/u (7.946 for Male 40/20, α 0.6); λ_smooth = 1;
+Φ(ρ) = −C_ruin·N(−2.576ρ); γ = 0.99. Variants ×4: fairness (λ_fair × 4), solvency (C_ruin × 4).
+Pathology thresholds: P1 SD of m < 0.005; P2 |a| ≥ 0.999 in > 95% of decisions; P3 sweep range of m
+< 0.01 (both mortality signals, or the surplus ratio); P4 > 80% of consecutive changes reversing.
+Audit and reasons: §19, Stage F.
 
 ## 9 · Episode end (A9)
 
@@ -438,7 +444,7 @@ no-shock sensitivity (§4).
 | Moving A/E window k and all scaling constants | B8: **decided** 4 Nov 2026 (k = 3; §7) |
 | Seed ranges (training vs evaluation) | C2: **decided** 5 Nov 2026 (tagged tuples, §10) |
 | Credibility standard for the secondary benchmark | E2: **decided** 5 Nov 2026 (limited fluctuation, 1,082; own book only) |
-| λ_fair, λ_smooth, C_ruin, shape of Φ, the two reward variants, pathology thresholds | F2 |
+| λ_fair, λ_smooth, C_ruin, shape of Φ, the two reward variants, pathology thresholds | F2: **decided** 6 Nov 2026 (§8, §19) |
 
 ## 16 · Common failure modes (check before trusting any number)
 
@@ -809,3 +815,72 @@ and with no lives left the recovery allowance is 0. No value changes while lives
   0.999 (criterion ≥ 0.93; Wald 0.916 and 0.864); identical policies give exactly 0.
 - **Planted bugs, each caught:** θ_ins dropped in replay; catastrophe deaths not scaled to N;
   credibility Z on observed deaths; Newcombe's φ uncorrected; every evaluation book on the same seed.
+
+**Stage F — training readiness.**
+- **F1 timing (`timing.py` → `results/tables/f1_timing.csv`).** Measurement only, in the standard
+  set-up (C5-a). On the 2-core cloud machine used to build Phase 3: environment alone about 1,600
+  steps/s; PPO about 29 min per million steps, so 12 runs take about 5.7 h at 1 million steps each
+  (2.9 h at 0.5M, 11.5 h at 2M). The number for Nithika's laptop is in `f1_timing.csv`. The training
+  budget (steps per run) is decided at training time with these numbers; nothing here is a result.
+- **F2 reward audit (`reward_audit.py` → `results/tables/reward_audit_components.csv`,
+  `reward_audit_generator_cost.csv`).** Eight fixed policies (constant m = 0.8, 0.9, 1.0, 1.05, 1.1,
+  1.2; random; the credibility rule), 10,000 training-generator books each (the same books for every
+  policy; training mode; Male 40/20, α 0.6). With unit weights the discounted overcharge O,
+  smoothness M and ruin R are recorded per book, so the score under any weights is −λ_fair·O −
+  λ_smooth·M − C_ruin·R plus the shaping. **Shaping (reminder #7):** the shaping adds the same constant
+  to every policy, because ρ₁ (after year 0, m₀ = 1) is identical on paired books, so it cannot change
+  the ranking under any Φ; measured, every policy's mean shaping is within 3 SE of −E[Φ(ρ₁)] = 0.0071.
+  Static ruin in the training mix: 4.37%; credibility rule 1.23%; 1.05 forever 1.12%. The generator's
+  shocks cost the static insurer 1.86% of E₀ on average (LKR 4.18m): the reference for the agent's
+  implicit loading (§4 required report).
+- **F2 weights, decided 6 Nov 2026 before any training (`reward_config.py`).** In units of the
+  capital u ("ruin units"): **C_ruin = 1** (ruin costs the capital); **λ_fair = E₀/u** (overcharging
+  policyholders by LKR x costs x/u, one for one; Male 40/20, α 0.6: 7.946); **λ_smooth = 1** (a
+  one-off 10% premium change costs 1% of a ruin); **Φ(ρ) = −C_ruin·N(−2.576ρ)** (minus an approximate
+  probability of eventual ruin given the surplus ratio: 0.5% on the no-shock path, 50% at ρ = 0;
+  affects learning only); **γ = 0.99**, equal to PPO's γ (failure mode 11, asserted in the F1 and F3
+  scripts and in training). **Variants (runs 8 and 9): ×4** — fairness: λ_fair × 4; solvency:
+  C_ruin × 4, with Φ scaled with it. The weights depend on the configuration only through E₀/u.
+  Rejected: the plan's example rule (λ_fair just large enough that 1.2 forever loses to 1.0 with no
+  shock), which the audit showed makes a permanent margin optimal in the training mix (obstacle #11).
+  Audit scores without the common shaping constant (SE), main / fairness / solvency: static −0.039 /
+  −0.039 / −0.157; credibility −0.023 / −0.044 / −0.056; 1.05 forever −0.526 / −2.068 / −0.557; 0.9
+  forever −0.350 / −0.350 / −1.371; random −0.894 / −2.148 / −0.988. Checks (all pass): static beats
+  every permanent margin, every discount and the random policy by more than 2 SE under all three
+  weightings; under the main weights the credibility rule beats static (z +7.9), so responding to
+  evidence pays; under the fairness variant static beats it (z −2.5), a real trade-off; no single
+  term dominates the credibility rule's score (fairness 32%, smoothness 19%, ruin 49%); early ruin
+  cannot score better than surviving (−C_ruin·γ^τ is more negative the earlier the ruin, and
+  overcharging is never needed to survive: charging up to m^ref costs nothing). A permanent margin
+  would pay only if ruin were priced about 18 times higher than the capital.
+- **A8-f rationale, corrected (6 Nov 2026; decision unchanged).** The reason given at A8-f ("one
+  year's death luck would otherwise dominate every reward") was overstated. Measured in the audit:
+  the expected shaping removes this year's death luck from each step's reward, but over an episode
+  it adds 5–14% to the SD of the return (static 0.178 → 0.188; credibility 0.096 → 0.109), whereas
+  realised shaping telescopes and adds none. Neither can change which policy is best (above), so no
+  result depends on the choice; only learning speed can differ, and the direction is not clear for
+  PPO's default advantage estimate. The approved choice (expected) is kept. Decided with Nithika.
+- **Reminder #8 (recovery allowance), measured.** The credibility rule paid almost no fairness
+  penalty (O = 0.0009): it raises premiums mostly when the surplus is below its path, which the
+  recovery allowance permits even when the deficit is claim noise (stated point (1) of A8-a). The
+  evaluation runner now also reports `pv_above_reference`, the PV of premium charged above m^ref:
+  the part of any loading that is a pure margin; the rest of the policyholder cost is recovery or a
+  shock response.
+- **Pathology criteria, thresholds fixed 6 Nov 2026 (`reward_config.py`, `pathology.py`).** Applied
+  after training to the agent's deterministic actions on 1,000 training-generator books (book seeds
+  (20261105, 3, 97, j)): P1 flat action, SD of m < 0.005; P2 stuck at a bound, |a| ≥ 0.999 in more
+  than 95% of decisions; P3 flat sweep, with the other features at the static policy's median
+  observation, the range of m below 0.01 over either both mortality signals (own cumulative A/E − 1
+  from −0.5 to +0.5 and national A/E − 1 from −0.1 to +0.3) or the surplus ratio (0 to 2); P4
+  oscillation, more than 80% of consecutive changes (both |Δm| > 0.001) reversing direction. The
+  detector was checked on known policies: static triggers P1 and P3; constant 1.2 P1, P2, P3;
+  alternating 0.9/1.1 P4; a linear evidence rule none.
+- **F3 plumbing (`plumbing.py`).** 20,480 PPO steps (run seed 999), saved to `models/f3_plumbing.zip`
+  and reloaded (identical deterministic actions on 200 observations), run through the evaluation
+  harness, TensorBoard log written. Not a result; the model and log are not kept in git.
+- **F4 freeze (`freeze_environment.py` → `models/environment_spec.json`).** Fingerprints of the
+  environment code (14 files), the Phase 2 code it reads (5), its data inputs (9) and every scenario
+  file; the reward weights for all 8 supported configurations × 3 variants; package versions.
+  `check_environment_spec()` refuses to run if anything differs (tested: a changed reward.py, a
+  changed scenario, a missing file and a changed weight are refused). The script never overwrites
+  the spec; a change needs deletion, re-freezing and a dated amendment.
