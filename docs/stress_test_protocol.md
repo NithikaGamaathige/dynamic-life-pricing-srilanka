@@ -180,13 +180,21 @@ Historical scenarios replay 2019–2023 at the book's ages.
 5. **Changes after locking are dated amendments** (§12): date, what, why, commit, and whether any
    Phase 4 result had been seen. Earlier text is kept.
 
-## 8 · Decisions left to their steps (settled with Nithika at the step, before the C6 freeze)
+## 8 · Stage B decisions
+
+**Settled.**
+
+| ID | Decision (6 Nov 2026) | Reason |
+|---|---|---|
+| B-w | **Each historical scenario carries only its own event years** from the B1 table: Easter 2019; COVID 2020–2021; 2022 crisis 2022–2023; θ = 1 in every other year (and A5-c after 2023). The macro path is A5-d in every scenario | Each historical scenario isolates one event, so its effect can be read on its own; the combined scenario (B5) puts the observed sequence together |
+| B2-a | **Easter catastrophe claims: 15 extra deaths per 10,000 policies in 2019**, the Solvency II standard-formula life-catastrophe shock ("an instantaneous increase of 0.15 percentage points to the mortality rates", Delegated Regulation (EU) 2015/35, Art. 143), a 1-in-200 one-year event. The population-rate calibration is reported in the scenario notes, not run. θ_pop 2019 = 0.987 (B1, own event year). **Conditional:** if an IRCSL risk-based-capital catastrophe or pandemic mortality charge exists, it replaces the Solvency II value before the C6 freeze, by dated note | Population rate: the official toll, revised to 253 on 25 Apr 2019 (later reports cite about 269), over 21.8 million people is about 0.12 per 10,000, which the scenario format rounds to 0 at N = 10,000: the literal scenario would be the control. The stress size is taken from an external regulatory calibration rather than chosen. Claims-concentration framing (claim-discipline rule): no population-rate argument is made |
+
+**Still open (settled with Nithika at the step, before the C6 freeze).**
 
 | ID | Item | Step | Plan recommendation |
 |---|---|---|---|
-| B2-a | Easter catastrophe size (population rate ≈ 0.12 per 10,000 rounds to 0 at N = 10,000) | B2 | Population rate (null) + a stated concentration stress, by written rule |
-| B3-a | Keep the 2020 dip (θ < 1) in the COVID scenario | B3 | Keep the observed path |
-| B4-a | 2022–23 mortality component (DCS crude ≈ +13–15% over trend vs WPP book-age estimates below trend) | B4 | A5-a rule as decided; disagreement recorded |
+| B3-a | Keep the 2020 dip (θ_pop 0.972 < 1) in the COVID scenario | B3 | Keep the observed path |
+| B4-a | 2022–23 mortality component (B1: WPP 0.970 / 0.966 at the book's ages vs DCS all-age 1.149 / 1.131) | B4 | A5-a rule as decided; disagreement recorded |
 | **B5-a (IMPORTANT)** | What "combined" means | B5 | Observed 2019–23 sequence, then rule-based persistence within the training range |
 | B6-a | Fast improvement: Δk path or θ < 1 | B6 | Δk path, after the C3 check |
 | C4-a | What goes into git (per-book files, trajectories) | C4 | Per-book files + trajectory subset, if size allows |
@@ -262,3 +270,14 @@ noted at env A4-b; 2020 lies below the basis; for 2022–23 the two sources poin
 directions (WPP about 3% below the basis, DCS registered deaths 13–15% above the all-age trend),
 confirming the disagreement to be settled at B4-a. The DCS series is all ages and both sexes, so it
 includes population ageing and any registration catch-up; it is a cross-check only.
+
+**B2 — Easter 2019, 6 Nov 2026 (no code; values written by the B7 generator).** Scenario content:
+θ_pop 2019 = 0.98701 (B1), θ = 1 in 2020–2038; extra deaths 15 per 10,000 policies in 2019 (150 at
+N = 10,000); trend central; macro A5-d. Book effect to expect: about 14.6 expected deaths in 2019 at
+α 0.6, so the book's own 2019 A/E is about 2 while the national A/E reads about 0.99; the extra claims
+are about LKR 15m against capital of LKR 28.25m. No policy can respond in 2019 (m₀ = 1); the test is
+whether the decisions from 2020 read a one-off catastrophe as a rate change. Catastrophe deaths are
+outside the training distribution and outside the fairness reference (env Stage C). Sources to log in
+data_provenance.md at B7: the revised toll (Dawn, 26 Apr 2019, quoting the Deputy Defence Minister,
+25 Apr 2019) and Delegated Regulation (EU) 2015/35, Art. 143 (EIOPA rulebook). Open question for
+Nithika (SLIC): whether the IRCSL RBC rules carry a catastrophe or pandemic mortality charge.
