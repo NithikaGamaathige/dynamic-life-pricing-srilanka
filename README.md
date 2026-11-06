@@ -46,4 +46,7 @@ principle baseline, with SHAP explainability.
 - Phase 3 — the environment (`InsurancePricingEnv`): complete and frozen
   (`models/environment_spec.json`, tag `phase3-environment`). Decisions and step notes in
   `docs/environment_protocol.md`; verify with `python src/environment/run_phase3.py`.
-- PPO training: next (12 runs, protocol §13).
+- Phase 3b — PPO training: complete and frozen (`models/agents_spec.json`, tag `phase3-training`):
+  12 agents, 716,800 steps each, budget from a pre-written learning-curve rule (protocol §20);
+  verify with `python src/agents/run_phase3b.py`.
+- Phase 4 — stress-test comparison (PPO vs static vs credibility rule): next.

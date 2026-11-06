@@ -1032,3 +1032,39 @@ the C5-a threading caveat did not arise, and run 1's checkpoint at B is exactly 
   consistent with the smoothness term); early in a shock they respond more slowly than fairness
   allows (about 1.00–1.03 at k = 1 against m_f 1.12); after the shock ends they keep the premium up
   (about 1.05–1.09) while the surplus is behind its path, which the recovery allowance permits (#8).
+
+**Stage F — freeze and close-out (6 Nov 2026).**
+- **F1 agents frozen (`src/agents/freeze_agents.py` → `models/agents_spec.json`).** For each of the 12
+  runs: the agent file and its SHA-256 (run 1: `run_01_checkpoints/step_0716800.zip`), the run's
+  metadata and its fingerprint, and the run row; run 1's cap model and its 20 checkpoints; B; the
+  environment-spec fingerprint; package versions. `agents.load_agent` checks every load against the
+  spec once it exists (and against the metadata always); Phase 4 and SHAP code call it with
+  `require_spec=True`. Tested: a changed model, a missing model and a changed spec entry are refused.
+  The script never overwrites the spec.
+- **F2 reproducibility (`src/agents/run_phase3b.py` → `results/phase3b_manifest.sha256`).** Checks both
+  specs, backs up the 7 Phase 3b result tables outside the repository, re-runs B1, B3, B2/B4, C2,
+  E1/E3, E2 and F1, requires the recorded outcomes (B = 716,800; exactly the P3 trigger of runs 5
+  and 12) and byte-identical tables. Training itself is not re-run (B4 shows it is deterministic on
+  the laptop; the agents are kept). Nothing is deleted.
+- **Departures from `Phase3b_Training_Plan.docx` (6 Nov 2026).**
+
+| Plan | Built | Why |
+|---|---|---|
+| A2: checkpoints every 100,000 to a 2M cap | Every 102,400 (50 rollouts) to 2,048,000; floor 512,000; extension above 1,536,000 to 4,096,000 | Whole rollouts, so a checkpoint equals a run of that length (B4 confirmed) |
+| Time: 57 min per million steps | 34 min per million after the power settings; run 1 about 70 min; runs 2–12 about 4.5 h | Energy saver had been on during F1 |
+| E1: if a criterion is triggered, find the cause, fix, retrain | P3 triggered (runs 5, 12); a diagnosis script (not in the plan) found the cause in the narrowness of the P3 sweep; nothing changed | A8-g: the cause is not in the agents |
+| E3: no-shock behaviour on no-shock validation books | On the toy no-shock scenario through the evaluation harness, central trend for every run (including run 11) | The harness requires a scenario file (failure mode 13) |
+| F1: a loader like `static_premium` | `agents.load_agent`: metadata check always, spec check once frozen, `require_spec=True` for Phase 4 | The spec exists only after F1 |
+
+- **Supervisor note (for Prof. Perera).** "PPO training is complete. Following the training protocol
+  locked before any run (§20), the first main agent trained to 2 million steps and the budget for
+  all twelve runs was read off its learning curve by the pre-written rule: 716,800 steps, recorded
+  and committed before the other runs started. Training is deterministic on my laptop (same seed,
+  identical weights). All twelve agents were checked against the four pathology criteria fixed
+  before training. One criterion (a flat response to the mortality signals) was triggered for two
+  agents; a diagnosis found that the test had varied only one of three closely related own-experience
+  inputs, while the agents use the others, and all agents raise premiums after sustained shocks, by
+  more than the credibility rule. Nothing was changed or retrained, and the trigger and its diagnosis
+  are both reported. The agents are frozen by fingerprint and every Phase 3b check re-runs with
+  identical results. Phase 4, the stress-test comparison, starts from frozen agents."
+- **Tag** `phase3-training` on the commit that adds this note, the agents spec and the manifest.

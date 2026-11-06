@@ -45,7 +45,8 @@ their printed output / generated files instead.
 - `src/stress_tests/` — scenario runs.
 - `src/explainability/` — SHAP analysis.
 - `src/utils/` — one-off data-assembly scripts (e.g. macro CSV builder).
-- `models/` — trained agents; not tracked (large, regenerable from code + seeds).
+- `models/` — frozen specs (`static_baseline.json`, `environment_spec.json`, `agents_spec.json`) and the
+  Phase 3b agents in `models/agents/` (tracked); other model files are not tracked.
 - `results/figures/`, `results/tables/` — generated outputs, tracked in git.
 - `docs/data_provenance.md` — provenance log for every external dataset (what, source, access date, caveats). Update this whenever a new raw dataset is added.
 - `docs/literature/` — one reading note per cited paper, indexed in `docs/literature/README.md` (14-source base set, tiered by how load-bearing each paper is to the design). Consult before citing or positioning the work against prior art.
@@ -111,3 +112,18 @@ their printed output / generated files instead.
   `predict(obs, deterministic=True)` (E2-b).
 - Results are reproducible only with the pinned numpy, scipy, gymnasium, stable-baselines3 and torch
   versions (recorded in the spec).
+
+## Phase 3b — PPO training (complete, frozen)
+
+- Code in `src/agents/`; protocol §20 of `docs/environment_protocol.md` (training decisions, budget,
+  Stage B–F notes, departures). Plan: `Phase3b_Training_Plan.docx` (project docs).
+- 12 runs (`runs.py`): main α 0.6 × seeds 1–5, α 0.5, α 0.7, fairness ×4, solvency ×4, lag 2, random
+  trend, own-book signals only; stable-baselines3 defaults (written out), γ = 0.99; budget
+  B = 716,800 steps for every run. Run 1's agent is its checkpoint at B; `run_01.zip` is its cap model.
+- Load agents ONLY through `agents.load_agent(run, require_spec=True)`, which checks
+  `models/agents_spec.json` and each run's metadata. Never retrain or replace an agent without a
+  dated amendment and a re-freeze.
+- Verify Phase 3b with `python src/agents/run_phase3b.py` (about 45–60 min). It reruns every Phase 3b
+  check (not the training), deletes nothing, and confirms the 7 result tables are byte-identical
+  (fingerprints in `results/phase3b_manifest.sha256`). The P3 trigger for runs 5 and 12 is part of
+  the recorded outcome (diagnosed in §20, Stage E).
