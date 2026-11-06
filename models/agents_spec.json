@@ -1,0 +1,232 @@
+{
+  "frozen_on": "2026-11-06",
+  "note": "Phase 3b F1: the trained agents every Phase 4 and SHAP result must come from. Do not edit; a change needs a dated amendment (docs/environment_protocol.md \u00a717).",
+  "budget_steps": 716800,
+  "agents": {
+    "run_01": {
+      "agent": "run_01_checkpoints/step_0716800.zip",
+      "agent_sha256": "fcc15eea5c830f33ead815e127463cc646276ac395ee0f27ea92c46c75aa0bba",
+      "meta": "run_01_meta.json",
+      "meta_sha256": "604f707ab7e11f1683cbcffce41073bed772c0f2443b38b296298b5903e0716c",
+      "run": {
+        "run": 1,
+        "label": "main",
+        "alpha": 0.6,
+        "variant": "main",
+        "lag": 1,
+        "trend": "central",
+        "signals": "both",
+        "seed": 1
+      }
+    },
+    "run_02": {
+      "agent": "run_02.zip",
+      "agent_sha256": "5fb4e1a18cdd87deac9955654ae4775ab5182c13102a37e897f2e16b34de8323",
+      "meta": "run_02_meta.json",
+      "meta_sha256": "89d49cc39b1611d58001b54d9638a39e85c37004724994f3f74af2ab12b9e252",
+      "run": {
+        "run": 2,
+        "label": "main",
+        "alpha": 0.6,
+        "variant": "main",
+        "lag": 1,
+        "trend": "central",
+        "signals": "both",
+        "seed": 2
+      }
+    },
+    "run_03": {
+      "agent": "run_03.zip",
+      "agent_sha256": "829de48bf68d4e0956b583f70e34e3997e9d5a46abd6542a4342eea5f6d27f7d",
+      "meta": "run_03_meta.json",
+      "meta_sha256": "73f530886afcc9fdac5e31f6d98471b109bff71f05b14583349bf90ab1533901",
+      "run": {
+        "run": 3,
+        "label": "main",
+        "alpha": 0.6,
+        "variant": "main",
+        "lag": 1,
+        "trend": "central",
+        "signals": "both",
+        "seed": 3
+      }
+    },
+    "run_04": {
+      "agent": "run_04.zip",
+      "agent_sha256": "2738f35cc7f62d61185f572984099c940b2c4a5d4f5a394eea0073ba9e071d30",
+      "meta": "run_04_meta.json",
+      "meta_sha256": "21176264fa0cc4723ac501b070bf6e7f6a2fe4f642c2bf85cae9ad73f6fa0685",
+      "run": {
+        "run": 4,
+        "label": "main",
+        "alpha": 0.6,
+        "variant": "main",
+        "lag": 1,
+        "trend": "central",
+        "signals": "both",
+        "seed": 4
+      }
+    },
+    "run_05": {
+      "agent": "run_05.zip",
+      "agent_sha256": "2b3d71495b1b1903aaa3e01d5d10daa237c3596101fc0c7fad20f25287db9d4f",
+      "meta": "run_05_meta.json",
+      "meta_sha256": "aa328c1269bdb88d9948d769ec16f8c36ca51dc23dd717da6d324a5646b54553",
+      "run": {
+        "run": 5,
+        "label": "main",
+        "alpha": 0.6,
+        "variant": "main",
+        "lag": 1,
+        "trend": "central",
+        "signals": "both",
+        "seed": 5
+      }
+    },
+    "run_06": {
+      "agent": "run_06.zip",
+      "agent_sha256": "cebf4ace7a4dee4f6e4b8d042d6566294f67f93f06ed06ac36d8b4d4e437a891",
+      "meta": "run_06_meta.json",
+      "meta_sha256": "30b17f3fffbc8906df7f778b3f7e18549aa4b88f1efbffe0151b54f45f1cbfe2",
+      "run": {
+        "run": 6,
+        "label": "alpha 0.5",
+        "alpha": 0.5,
+        "variant": "main",
+        "lag": 1,
+        "trend": "central",
+        "signals": "both",
+        "seed": 6
+      }
+    },
+    "run_07": {
+      "agent": "run_07.zip",
+      "agent_sha256": "27ed4f8202e554217e5c05e2b89aa448923c7ecfbcd9ebf5ef2f364bf848126e",
+      "meta": "run_07_meta.json",
+      "meta_sha256": "6abaed9308643a48f41fea907e4edfc289848d4a7b42a5f2f4dbfd4a765f3301",
+      "run": {
+        "run": 7,
+        "label": "alpha 0.7",
+        "alpha": 0.7,
+        "variant": "main",
+        "lag": 1,
+        "trend": "central",
+        "signals": "both",
+        "seed": 7
+      }
+    },
+    "run_08": {
+      "agent": "run_08.zip",
+      "agent_sha256": "fe51354ee2c0ab5839f62aeb1ca33c2c8b6e495f9173a1a89e82926d57222469",
+      "meta": "run_08_meta.json",
+      "meta_sha256": "80f3d467d5f1e17ba5d8baed1201c408f4cbb3fe8a01af2026a3f89f5ebcdca9",
+      "run": {
+        "run": 8,
+        "label": "fairness x4",
+        "alpha": 0.6,
+        "variant": "fairness",
+        "lag": 1,
+        "trend": "central",
+        "signals": "both",
+        "seed": 8
+      }
+    },
+    "run_09": {
+      "agent": "run_09.zip",
+      "agent_sha256": "af06019fdc072a3e8fd372651e8848f7c3b22287757df8ca42a3e1bde76cc8fc",
+      "meta": "run_09_meta.json",
+      "meta_sha256": "c3337d6cf26eeec336ab9654abf0c8fcf515736e966025b498628e6088635e42",
+      "run": {
+        "run": 9,
+        "label": "solvency x4",
+        "alpha": 0.6,
+        "variant": "solvency",
+        "lag": 1,
+        "trend": "central",
+        "signals": "both",
+        "seed": 9
+      }
+    },
+    "run_10": {
+      "agent": "run_10.zip",
+      "agent_sha256": "9946a189e598ce9ff0b928ad90373b017674356fc23684f8629b9131f4c7f391",
+      "meta": "run_10_meta.json",
+      "meta_sha256": "c59241056381fbbd5181a3879f860cdc16fd1e0d1379cb058502ffef6a9fb2fa",
+      "run": {
+        "run": 10,
+        "label": "lag 2",
+        "alpha": 0.6,
+        "variant": "main",
+        "lag": 2,
+        "trend": "central",
+        "signals": "both",
+        "seed": 10
+      }
+    },
+    "run_11": {
+      "agent": "run_11.zip",
+      "agent_sha256": "af5aff7665e20ed729d97fa022c7db001746e89498e1d44022e6339228f47f34",
+      "meta": "run_11_meta.json",
+      "meta_sha256": "78aa1a2b79dd5ef821bd3ad332416ccba43926854f97f49c31138917a2b6635d",
+      "run": {
+        "run": 11,
+        "label": "random trend",
+        "alpha": 0.6,
+        "variant": "main",
+        "lag": 1,
+        "trend": "random",
+        "signals": "both",
+        "seed": 11
+      }
+    },
+    "run_12": {
+      "agent": "run_12.zip",
+      "agent_sha256": "ed911c4599552bb10355b63c911be252255cb185e1c4c6df85d4f9f55b5d5912",
+      "meta": "run_12_meta.json",
+      "meta_sha256": "663c64993eb8ec249f1e1ac4a8a7c3d3e6e491719f6e23bed98b758450ee19e1",
+      "run": {
+        "run": 12,
+        "label": "own-book signals only",
+        "alpha": 0.6,
+        "variant": "main",
+        "lag": 1,
+        "trend": "central",
+        "signals": "own",
+        "seed": 12
+      }
+    }
+  },
+  "run_01": {
+    "cap_model": "run_01.zip",
+    "cap_model_sha256": "f822d591c9a0191fae4954bc1185b74798515bd20b8bf3fa15c9f84086a061cd",
+    "checkpoints": {
+      "step_0102400.zip": "eeaea121ef98b1ba4a81d8cc1fcf9a2e8193dee9ce260356435116c459626ff6",
+      "step_0204800.zip": "45b8d9c7ab78c4769e9be56f407401ab30bd6b22d51172f713d8e7238bffd51b",
+      "step_0307200.zip": "3bf3522b8f8416665699c376f2015b727c64eff76fdca0ad109a8397e243af40",
+      "step_0409600.zip": "760b7c721d29bef9285168c625b30251db8f0522c30652e1ffb6aa7fd16c8f78",
+      "step_0512000.zip": "136c22111e29005393e2c361d4744f2a9d15fc1ad03833b732e2c617512f45e8",
+      "step_0614400.zip": "bc07f956d69e1a67a03ee58809fed370a3a1296cc643d389a742601ff9cc31f6",
+      "step_0716800.zip": "fcc15eea5c830f33ead815e127463cc646276ac395ee0f27ea92c46c75aa0bba",
+      "step_0819200.zip": "54f812f8f8c7af83c349be9314bfdc51ff5af0378d0c3298d6a9dd4d83652f1a",
+      "step_0921600.zip": "fc24aecdc9a3356d6e9c1a9556363d34c4b62eb5e3e9cc566f97164c4a7b9485",
+      "step_1024000.zip": "091305046a57ec5d64509fd13901673c90570418d5cd09722b6545f9841e22aa",
+      "step_1126400.zip": "30e06d7b36b724238d81ebf4639120237368faf0614ad6c5fc7d9a43e3a4b625",
+      "step_1228800.zip": "9afa42bd2b65f01ac39b7981e02650d7b6a95a8471a4820b8b461a8b487903fd",
+      "step_1331200.zip": "23f7ad85a9dd63e1f418870f381007d1b1686ed1d452988e1204f96f7016c812",
+      "step_1433600.zip": "4bc6ab86050f356b37617ad5c9b1a130088d4c1470a7e65925993a637a37c263",
+      "step_1536000.zip": "c67c6aff69e3a399b62fa718948ac65f54722e3a2570a44c0dc791b7b8626093",
+      "step_1638400.zip": "93539590b9d698addfba55ff14b9963a07cb36933e4cfc2d308ad4256cc2ed43",
+      "step_1740800.zip": "e78958c6d18af14129e4d16d3a4c08bafa794c12c6778b9b4a4dbba71b5ac69e",
+      "step_1843200.zip": "37fe2f79ff85079f3b2aff82d7701f22f9207153789c7dd45a1917b5eb12aa1d",
+      "step_1945600.zip": "c2edf8fdb19f32b5b717bde25e4cd6b70afe1f3df9ce7cc7f89569aab54c35c4",
+      "step_2048000.zip": "f822d591c9a0191fae4954bc1185b74798515bd20b8bf3fa15c9f84086a061cd"
+    }
+  },
+  "environment_spec_sha256": "254e1c97f4e606c9902239fc71212893fc02b5baa18c5bfc68a953d22af7d9fc",
+  "packages": {
+    "numpy": "2.4.6",
+    "torch": "2.12.0+cpu",
+    "stable_baselines3": "2.8.0",
+    "gymnasium": "1.2.3"
+  }
+}

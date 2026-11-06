@@ -7,8 +7,9 @@ Loading the trained Phase 3b agents (protocol §20). The only way later code sho
 BUDGET = 716,800 steps (recorded at C3, 6 Nov 2026). Run 1's agent is its checkpoint at B
 (models/agents/run_01_checkpoints/step_0716800.zip); runs 2-12 are models/agents/run_XX.zip.
 Before loading, the file's SHA-256 is checked against the fingerprint the training script wrote in
-run_XX_meta.json, and the metadata must show the frozen environment and the budget. Stage F adds
-models/agents_spec.json and makes this loader check it as well.
+run_XX_meta.json, and the metadata must show the frozen environment and the budget. Once the agents
+are frozen (Phase 3b F1, models/agents_spec.json), every load is also checked against that spec, and
+any difference is refused; Phase 4 and SHAP code should call require_spec=True.
 """
 
 import hashlib
@@ -23,6 +24,7 @@ from runs import CAP, get_run
 
 BUDGET = 716_800
 AGENT_DIR = REPO_ROOT / "models" / "agents"
+AGENTS_SPEC = REPO_ROOT / "models" / "agents_spec.json"
 
 
 def agent_file(run_id, agent_dir=AGENT_DIR):
@@ -57,7 +59,31 @@ def check_agent(run_id, agent_dir=AGENT_DIR, spec_path=None):
     return path, meta
 
 
-def load_agent(run_id, agent_dir=AGENT_DIR):
-    from stable_baselines3 import PPO
+def check_agents_spec(run_id, agent_dir=AGENT_DIR, spec_path=AGENTS_SPEC):
+    """Checks one agent against the frozen agents spec (and its metadata); returns its path."""
+    run = get_run(run_id)
+    spec = json.loads(Path(spec_path).read_text(encoding="utf-8"))
+    entry = spec["agents"].get(run.name())
+    if entry is None or spec.get("budget_steps") != BUDGET:
+        raise RuntimeError(f"{run.name()}: not in models/agents_spec.json, or a different budget")
     path, _ = check_agent(run_id, agent_dir)
+    meta = Path(agent_dir) / entry["meta"]
+    if path.relative_to(Path(agent_dir)).as_posix() != entry["agent"]:
+        raise RuntimeError(f"{run.name()}: agent file differs from the spec")
+    if hashlib.sha256(path.read_bytes()).hexdigest() != entry["agent_sha256"]:
+        raise RuntimeError(f"{run.name()}: agent fingerprint differs from models/agents_spec.json")
+    if hashlib.sha256(meta.read_bytes().replace(b"\r\n", b"\n")).hexdigest() != entry["meta_sha256"]:
+        raise RuntimeError(f"{run.name()}: metadata differs from models/agents_spec.json")
+    return path
+
+
+def load_agent(run_id, agent_dir=AGENT_DIR, require_spec=False, spec_path=AGENTS_SPEC):
+    """The agent of one run, checked against its metadata and, once frozen, the agents spec."""
+    from stable_baselines3 import PPO
+    if Path(spec_path).exists():
+        path = check_agents_spec(run_id, agent_dir, spec_path)
+    elif require_spec:
+        raise RuntimeError("models/agents_spec.json is missing: the agents are not frozen")
+    else:
+        path, _ = check_agent(run_id, agent_dir)
     return PPO.load(path, device="cpu"), get_run(run_id)
