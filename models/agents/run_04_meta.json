@@ -1,0 +1,58 @@
+{
+  "run": {
+    "run": 4,
+    "label": "main",
+    "alpha": 0.6,
+    "variant": "main",
+    "lag": 1,
+    "trend": "central",
+    "signals": "both",
+    "seed": 4
+  },
+  "steps": 716800,
+  "checkpoint_every": null,
+  "policy": "MlpPolicy",
+  "ppo_kwargs": {
+    "learning_rate": 0.0003,
+    "n_steps": 2048,
+    "batch_size": 64,
+    "n_epochs": 10,
+    "gamma": 0.99,
+    "gae_lambda": 0.95,
+    "clip_range": 0.2,
+    "clip_range_vf": null,
+    "normalize_advantage": true,
+    "ent_coef": 0.0,
+    "vf_coef": 0.5,
+    "max_grad_norm": 0.5,
+    "use_sde": false,
+    "target_kl": null,
+    "policy_kwargs": null,
+    "device": "cpu"
+  },
+  "reward": {
+    "lam_fair": 7.945538966200599,
+    "lam_smooth": 1.0,
+    "c_ruin": 1.0,
+    "phi": "Potential(-1.0 * N(-2.5758 rho))",
+    "gamma": 0.99,
+    "stop_at_ruin": true
+  },
+  "environment_spec_sha256": "526b1e82ec79607d6f389fee7e9881390bd1e0f7416dc55433eb2d3f5e2686cd",
+  "model_sha256": "2738f35cc7f62d61185f572984099c940b2c4a5d4f5a394eea0073ba9e071d30",
+  "checkpoints": {},
+  "episodes": 38173,
+  "start": "2026-11-06T15:43:42",
+  "end": "2026-11-06T16:07:40",
+  "seconds": 1437.5,
+  "machine": "LAPTOP-7QG1VO1H",
+  "processor": "AMD64 Family 23 Model 104 Stepping 1, AuthenticAMD",
+  "torch_threads": 8,
+  "packages": {
+    "python": "3.12.10",
+    "numpy": "2.4.6",
+    "torch": "2.12.0+cpu",
+    "stable_baselines3": "2.8.0",
+    "gymnasium": "1.2.3"
+  }
+}
