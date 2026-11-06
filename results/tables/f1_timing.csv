@@ -1,0 +1,2 @@
+machine,processor,cpu_count,torch_threads,python,torch,stable_baselines3,gymnasium,numpy,env_steps_per_s,ppo_steps,ppo_seconds,minutes_per_million_steps,hours_12_runs_0.5M,hours_12_runs_1M,hours_12_runs_2M
+LAPTOP-7QG1VO1H,"AMD64 Family 23 Model 104 Stepping 1, AuthenticAMD",16,8,3.12.10,2.12.0+cpu,2.8.0,1.2.3,2.4.6,837.6,20480,70.5,57.3,5.7,11.5,22.9
