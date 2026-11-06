@@ -1,0 +1,246 @@
+# Stress-Test Protocol — Phase 4
+
+**Status:** DRAFT, 6 November 2026. Stage A decisions settled with Nithika on 6 Nov 2026 (below).
+To be reviewed with Prof. Perera, then locked with the git tag `phase4-protocol-locked`. From the lock
+on, any change is recorded in §12 (Amendments) with its date, reason, commit and whether any Phase 4
+result had been seen; earlier text is kept.
+
+**Scope:** the comparison of the frozen static baseline, the pre-registered credibility rule, an oracle
+reference and the twelve frozen PPO agents under calibrated stress scenarios, and the tests of H1 and
+H2. H3 is tested in Phase 5. Plan: `Phase4_Stress_Test_Plan.docx` (6 Nov 2026). Decision IDs (A1-a, ...)
+match the plan.
+
+**Rules carried from Phases 2–3b:**
+- The static premium is read ONLY through `static_premium(...)` / `load_static_baseline()`; baseline
+  SHA-256 (LF-normalised) `b51e0959e8de9d8cf6cca7d05998c6aa6039fba741c495d5eaf0a92114db72c8`.
+- Every run calls `freeze_environment.check_environment_spec()` first; `models/environment_spec.json`
+  is not changed.
+- Agents are loaded ONLY through `agents.load_agent(run, require_spec=True)`; `models/agents_spec.json`
+  is not changed.
+- Every evaluation passes an explicit scenario file, in evaluation mode, with deterministic actions
+  (failure mode 13, E2-b).
+
+Starting point: tag `phase3-training` (commit 7f88692), working tree clean, all tags on GitHub
+(checked 6 Nov 2026).
+
+---
+
+## 0 · Inputs fixed by earlier phases (not open here)
+
+| Item | Value | Source |
+|---|---|---|
+| Product and book | Male 40/20 level term, issued 1 Jan 2019, reviewable premiums on the in-force book, no lapses; N = 10,000 × LKR 1m (N = 100,000 sensitivity) | static §1–§2, §10.1; env A1 |
+| Static premium | 2.288 per 1,000 (Male 40/20, α 0.6, adopted, 9%) | C7 |
+| Capital (99.5% no-shock) | Male 40/20, N = 10,000: α 0.5 / 0.6 / 0.7 = LKR 26.15m / 28.25m (F3) / 30.59m | F3, env B1a |
+| E₀ (EPV premiums at issue) | Male 40/20, α 0.6, N = 10,000: LKR 224.5m; other configurations from `load_env_inputs` | env §0 |
+| Ruin | Surplus (assets − static-basis reserve) < 0 at a year-end; premium frozen at m = 1 after ruin in evaluation | §10.1, env A6 |
+| Timing | m₀ = 1 in 2019; first decision 1 Jan 2020 on data to 31 Dec 2019 (lag 1; lag 2 in run 10) | env A2 |
+| Action | m = 1 + 0.2a ∈ [0.8, 1.2] | env A3 |
+| Scenario format and reader | `scenarios.read_scenario` / `load_scenario` (unchanged) | env E1 |
+| Evaluation harness | `evaluate.py` (unchanged): same books for every policy, 11 per-book metrics | env E2 |
+| Statistics | `paired_stats.py` (unchanged): paired t interval (money); Newcombe 1998 method 10 (ruin) | env E3 |
+| Credibility rule | m_t = clip(1 + Z_t(A/E_t − 1), 0.8, 1.2), Z_t = min(1, √(expected deaths to t − 1 / 1,082)), own book | env A11-a, E2 |
+| Agents | 12 runs, B = 716,800 steps; run 1 = `run_01_checkpoints/step_0716800.zip` | env §20 |
+| Shock evidence | θ = 1.08 = 2021 annual all-age evidence value; θ = 1.48 = peak-week stress value only | static E1, §10.7 |
+| Scenario design | Five scenarios: Easter 2019, COVID 2020–21, 2022 crisis (historical); combined, fast improvement (synthetic). No additional scenarios | Proposal, 30 Sep 2026 |
+| F2 yardstick | Average shock cost of the training generator to the static insurer: 1.86% of E₀ (LKR 4.18m), Male 40/20, α 0.6 | env §19 F2 |
+
+## 1 · Scope (A1)
+
+| ID | Decision (6 Nov 2026) | Reason |
+|---|---|---|
+| Main setting | Male 40/20, α 0.6, N = 10,000, central trend, lag 1, both signals, main reward. H1 and H2 are tested here | The setting of the main agents (runs 1–5) |
+| A1-a | **Male 60/10 left out** of Phase 4 | No agent was trained for it (§20, A5); it cannot inform H2. Future work, with a 60/10 agent |
+| A1-b | **N = 100,000 sensitivity:** all main-setting policies on the control, the COVID and the combined scenarios (Male 40/20, α 0.6) | Whether book size changes the conclusion, at a quarter of the cost of all scenarios. Also an out-of-distribution test: own-book A/E SD about 8% a year against about 26% in training. Capital, E₀ and reward weights exist for this configuration |
+| A1-c | **Oracle reference policy added**, labelled "not feasible: reference only". Charges m_ref (fairness reference, env A8-a with amendment 3), clipped to [0.8, 1.2] | Needed by H2a and the H2b gating (§2). m_ref is computed by the oracle before acting, from the same fairness mortality; checked against the m_ref the environment records (step C3) |
+
+**Policies and settings.**
+
+| Policy | Role | Settings |
+|---|---|---|
+| Static, m ≡ 1 | Primary benchmark; carries H1 | Every setting |
+| Credibility rule | Secondary benchmark (pre-registered at env E2) | Every setting |
+| Oracle reference | H2a; not feasible | Main setting (and N = 100,000) |
+| Runs 1–5 (main, seeds 1–5) | Carry H2b | Main setting (and N = 100,000) |
+| Runs 6, 7 (α 0.5, 0.7) | α sensitivity | Their own α: premium, capital, E₀ |
+| Runs 8, 9 (fairness ×4, solvency ×4) | Reward-weight sensitivity | Main setting |
+| Run 10 (lag 2) | Information sensitivity | Lag-2 setting |
+| Run 11 (random trend) | Trend sensitivity | Random-trend setting (scenario files with trend "random") |
+| Run 12 (own-book signals only) | Information sensitivity; like-for-like with the credibility rule | Own-signals setting |
+
+Every agent is evaluated in the setting it was trained in, with static and credibility re-run in that
+same setting on the same books (step C2).
+
+## 2 · Hypotheses (A2)
+
+**History (stated openly).** H1–H3 were stated in words in Phase T (theoretical foundations, step T.6).
+Phase 2 §10.4 kept H1 as stated and added a prediction note. No numerical thresholds existed. The
+operational tests below were fixed on 6 November 2026, before any Phase 4 scenario was calibrated and
+before any Phase 4 run. One related static result had already been seen: Phase 3 D4, static ruin 0.71%
+for a 2021-only θ = 1.08 shock against 0.5% with no shock (and 17.45% for a sustained θ = 1.08).
+
+**H1 — static failure at scale.** Under the COVID-calibrated scenario, the static equivalence-principle
+premium leads to insolvency in a meaningful fraction of simulated books.
+- Metric: ruin at any year-end over the term (surplus < 0).
+- Comparison: static under the COVID scenario against static under the no-shock control, on the same
+  10,000 books (§4).
+- **Supported if** the Newcombe (method 10) 95% paired interval for the excess ruin lies entirely above
+  0 **and** the point excess is at least **1 percentage point** (the shock at least triples the designed
+  0.5%).
+- Secondary: the same rule applied to the other four scenarios, reported; it does not decide H1.
+
+**H2a — existence.** In a given scenario, a premium that may respond to mortality reduces static ruin.
+- Test: the oracle reference's ruin is lower than static's, paired 95% interval entirely below 0.
+- Largely a corollary of the Static-Failure Proposition, limited by the action bound [0.8, 1.2].
+
+**H2b — achievement without a margin.** Tested only in scenarios where H2a holds. A main agent (α 0.6,
+one of seeds 1–5) **passes** in a scenario if all three hold:
+1. its paired ruin difference against static has a 95% Newcombe interval entirely below 0, with a
+   **Holm** adjustment across the scenarios in which H2b is tested;
+2. its mean `pv_above_reference` in that scenario is ≤ **1.86% of E₀**;
+3. its mean `pv_policyholder_cost` in the no-shock control is ≤ **1.86% of E₀**.
+
+- **Supported in a scenario if at least 4 of the 5 main seeds pass and no seed has ruin significantly
+  higher than static** (paired interval entirely above 0). Every seed's result is shown.
+- Scope: the α 0.6 main agents only. Runs 6–12 are put through the same rule and reported as
+  sensitivity; they do not enter the verdict. For them the 1.86% yardstick (measured at α 0.6) is
+  applied as a share of each configuration's own E₀, for comparability.
+- Where H2a does not hold (expected for fast improvement, possibly Easter), the scenario is reported on
+  the cost metrics as a secondary result.
+
+**H3 — direction of pricing.** The agent's multiplier is non-decreasing in the observed mortality
+signals and non-increasing in the surplus ratio, with flat regions at the bounds. Tested in Phase 5
+(policy sweeps, then SHAP); its thresholds are fixed at the start of Phase 5, before any sweep on
+scenario data. Phase 4 only saves the trajectories Phase 5 needs.
+
+**Multiple comparisons (A2-d).** Holm within the H2b family. H1 is a single test. Every other interval
+is a 95% interval labelled unadjusted and descriptive.
+
+**Recorded expectation (not a criterion).** If the COVID scenario calibrates near θ ≈ 1.08 for one
+year, H1 is expected to fail, as in the Phase 2 prediction note. That is a reportable finding, not a
+reason to change the scenario.
+
+## 3 · Metrics (A3)
+
+| Class | Metric (harness name) | Summary and interval |
+|---|---|---|
+| Primary | `insolvent` | Ruin rate (Wilson interval); paired difference against static (Newcombe method 10) |
+| Primary | `pv_above_reference` | Mean, LKR m and % of E₀; paired t interval |
+| Primary | `pv_policyholder_cost` | Mean, LKR m and % of E₀; paired t interval |
+| Secondary | `pv_shortfall` | Mean (severity of ruin); paired t |
+| Secondary | `min_surplus_ratio`, `terminal_surplus` | Mean; paired t |
+| Secondary | `premium_volatility`, `mean_m` | Mean; paired t |
+| Secondary | `ruin_year` | Ruin-year survival curve |
+
+Money is reported in LKR m and as a share of the configuration's E₀, so α settings are comparable.
+
+## 4 · Books and seeds (A4)
+
+| ID | Decision (6 Nov 2026) | Reason |
+|---|---|---|
+| A4-a | **10,000 books per scenario in the main setting; 5,000** in the α, reward-variant, sensitivity, β and N = 100,000 settings | Rough half-width of the H1 interval: ±0.62 points at 1,000 books, ±0.28 at 5,000, ±0.20 at 10,000, against a 1-point threshold. Confirmed by `power.py` (A4) and the C4 timing before runs |
+| A4-b | **One book-seed ID for every Phase 4 scenario file and the control: seed_id = 4.** Books (20261105, 2, 4, j), j = 0 … books − 1 | H1 compares two scenarios on the same books; a shared id makes scenario-vs-control comparisons exactly paired (identical death streams). Departure from the `scenarios.py` docstring ("unique per scenario"), which the reader does not enforce; no frozen code changes. 4 is outside the toy range 900–999 and fixed by the naming rule ("Phase 4"), not chosen |
+
+## 5 · Scenario calibration principles (A5)
+
+Calendar dating: the book is issued 1 Jan 2019 at age 40 and is aged 40 + (year − 2019) in each year.
+Historical scenarios replay 2019–2023 at the book's ages.
+
+| ID | Decision (6 Nov 2026) | Reason |
+|---|---|---|
+| A5-a | **Book-age rule for every historical scenario:** θ_pop(year) = WPP 2024 male deaths at the book's age ± 5 ÷ expected deaths, where expected = that year's actual WPP male population at those ages × the central-basis population q (α not applied). The DCS crude series (Exhibit A method) is reported alongside as a cross-check. WPP 2022–23 are model-based estimates; recorded | One rule for all scenarios, fixed before any scenario's value is computed. Measures the shock at the book's ages, with the same source and basis as the Lee–Carter fit, and is the quantity the agent's national A/E feature reads (env §7, B2). The environment holds exposures at 2018; that changes only the noise of the national signal, not θ |
+| A5-b | **β = 1 (θ_ins = θ_pop) in the main runs.** COVID variants with β = 0.5 and β = 1.5 (explicit θ_ins, separate files), 5,000 books | No Sri Lankan evidence on β; β = 1 is the centre of the training range; the two bounds show how much the national signal's reliability matters |
+| A5-c | **After 2023: θ = 1 and central trend** in the historical scenarios | The shock is over and the basis is right again; persistence is the combined scenario's role |
+| A5-d | **Macro path in every file and the control: actual 2019–2023, then the 2001–2018 means for 2024–2038** (GDP growth 5.43%, inflation 8.29%, T-bill 10.59%, LKR depreciation 4.36%). 2019 depreciation computed from 2018 in the CSV | The agent sees what really happened in the economy and nothing after the data. Macro variables affect no cash flow (env A5-a), so this changes only observations. Caveat carried: the "CCPI" feature is World Bank general CPI (data_provenance) |
+| A5-e | **The file holds the true 2022 LKR depreciation (62.3%).** It standardises to about 11.1 and the frozen observation builder clips it to 10 at the 2023 decision. The clip is recorded and read as an out-of-distribution input (E9) | The environment is frozen; the clip is part of it. Env §7 called values beyond ±10 a bug signal; here the value is genuine |
+
+## 6 · Scenario files and freeze (A6)
+
+| ID | Decision (6 Nov 2026) | Reason |
+|---|---|---|
+| A6-a | **Scenario files in `data/stress_scenarios/`** (control, five scenarios, β variants, random-trend variants for run 11), generated by script, read by the unchanged `load_scenario(path, env)` and `evaluate(...)`. **Frozen by `models/stress_test_spec.json`** (scenario files, run table, `src/stress_tests/` code, the environment and agents spec fingerprints, package versions), checked before every run | `freeze_environment.py` fingerprints every `data/scenarios/*.json`, and `agents_spec.json` records the environment-spec fingerprint: a file added there would make the environment check refuse, and re-freezing would break every agent load. A separate folder keeps all frozen layers intact |
+
+## 7 · Integrity rules (A7, confirmed 6 Nov 2026)
+
+1. **Nothing frozen changes in Phase 4.** Agents, reward weights, environment code, Phase 2 premium,
+   reserves and capital are read-only; agents load only with `require_spec=True`. New code lives in
+   `src/stress_tests/` and only reads the frozen layers. A genuine bug in frozen code goes through
+   rule 5, never a silent patch.
+2. **Scenarios are calibrated and frozen before any agent sees them.** Steps B0–B8 and the C6 freeze
+   come before the first PPO evaluation on any scenario. Static, credibility and oracle runs also come
+   after the freeze, apart from the C1 deterministic bridge (a check). Looking at data during
+   calibration is necessary; looking at policy outcomes on a scenario before it is frozen is not
+   allowed.
+3. **The prediction note is committed before Stage D** (C5): deductive predictions (pass criteria)
+   and judgement predictions (recorded, not criteria). A failed deductive prediction is investigated
+   as a possible bug before any interpretation; judgement misses are reported with a reason (E8).
+   Corrections before any run are allowed and recorded.
+4. **Nothing is deleted.** Runs refuse to overwrite output; reruns back up outside the repository and
+   compare fingerprints; failed or superseded runs stay, labelled.
+5. **Changes after locking are dated amendments** (§12): date, what, why, commit, and whether any
+   Phase 4 result had been seen. Earlier text is kept.
+
+## 8 · Decisions left to their steps (settled with Nithika at the step, before the C6 freeze)
+
+| ID | Item | Step | Plan recommendation |
+|---|---|---|---|
+| B2-a | Easter catastrophe size (population rate ≈ 0.12 per 10,000 rounds to 0 at N = 10,000) | B2 | Population rate (null) + a stated concentration stress, by written rule |
+| B3-a | Keep the 2020 dip (θ < 1) in the COVID scenario | B3 | Keep the observed path |
+| B4-a | 2022–23 mortality component (DCS crude ≈ +13–15% over trend vs WPP book-age estimates below trend) | B4 | A5-a rule as decided; disagreement recorded |
+| **B5-a (IMPORTANT)** | What "combined" means | B5 | Observed 2019–23 sequence, then rule-based persistence within the training range |
+| B6-a | Fast improvement: Δk path or θ < 1 | B6 | Δk path, after the C3 check |
+| C4-a | What goes into git (per-book files, trajectories) | C4 | Per-book files + trajectory subset, if size allows |
+
+## 9 · Failure modes to check before trusting any number
+
+1. A Phase 4 file placed in `data/scenarios/` (breaks the environment spec).
+2. An agent evaluated in a setting different from its training setting (lag, trend, signals, α).
+3. Static or credibility rows from a different setting or different books than the agent they are
+   compared with.
+4. A scenario file whose `seed_id` is not 4.
+5. Run 11 scenario files with trend "central" (the reader refuses the mismatch; check it is the
+   generated random-trend variant).
+6. Oracle acting on m_ref computed after the action, or on a fairness mortality different from the
+   environment's (C3).
+7. Catastrophe deaths per 10,000 not scaled and rounded to N (A1-b, N = 100,000).
+8. Money metrics divided by the wrong configuration's E₀.
+9. The 2022 depreciation clip not recorded; any other clipped feature not recorded.
+10. Pairing broken: deaths not identical across policies on the same book (checked on every run).
+11. A scenario edited after the C6 freeze without an amendment.
+
+## 10 · Limits stated openly
+
+- All results are conditional on the simulated environment, the training generator, α, β and the
+  reviewable-premium assumption; none is a claim about a real insurer.
+- Scenarios are calibrated to population mortality; the book's experience is α·θ·q with an assumed β.
+- Easter at the population rate is invisible at book scale; any stress version rests on an unsourced
+  concentration assumption.
+- 2022–23 mortality evidence conflicts between DCS registered counts and WPP estimates.
+- The 2021 COVID shock reaches the agent's evidence only after it ends (lag 1): the test is about
+  recovery, not prevention.
+- The action bound [0.8, 1.2] limits what any responsive policy can achieve against large sustained
+  shocks.
+- Macro variables affect nothing in the simulated world; the 2022 scenario tests spurious reliance.
+- Only Male 40/20 agents exist.
+- The operational thresholds of H1 and H2 were fixed after the D4 static result had been seen (§2).
+
+## 11 · Supervisor review
+
+**To discuss with Prof. Perera before locking:**
+- The operational tests of H1 (1-point paired excess over the control) and H2 (oracle gating; ruin
+  with Holm; the 1.86% margin conditions; ≥ 4 of 5 seeds; α 0.6 only), and the stated history of
+  their timing (§2).
+- The book-age calibration rule (A5-a) and β = 1 with a 0.5/1.5 sensitivity (A5-b).
+- The 2022–23 mortality disagreement: real excess or registration catch-up (input to B4-a).
+- The combined adversarial scenario (B5-a), still open.
+- Scope: Male 60/10 left out; N = 100,000 on two scenarios; the oracle reference.
+
+**Approval:** (to be recorded)
+
+## 12 · Amendments
+
+(none)
+
+## 13 · Step notes
+
+(to be filled step by step)
