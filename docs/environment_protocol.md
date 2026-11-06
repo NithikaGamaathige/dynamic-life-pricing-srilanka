@@ -996,3 +996,39 @@ the C5-a threading caveat did not arise, and run 1's checkpoint at B is exactly 
   20,480-step run's checkpoint at 10,240 (largest difference 0 in both). So a checkpoint at step B is
   exactly the agent a B-step run gives. Result on Nithika's laptop: recorded at Stage C.
 - **`.gitignore`.** Trained agents in `models/agents/` are tracked (A6); other model zips stay ignored.
+
+**Stage E — after training (6 Nov 2026).**
+- **E1 pathology check (`src/agents/after_training.py` → `results/tables/pathology_report.csv`).**
+  All 12 agents (loaded through `agents.load_agent`, fingerprints checked), deterministic actions,
+  1,000 pathology books. P1 (flat action), P2 (stuck at a bound) and P4 (oscillation) were not
+  triggered by any agent (SD of m 0.040–0.105; at a bound 0–17.7% of decisions; reversals 34–49%).
+  **P3 was triggered for runs 5 and 12**: at the static policy's median observation, the premium
+  moved by less than 0.01 over both the cumulative own A/E sweep (0.002; 0.003) and the national A/E
+  sweep (0.008; 0.001, run 12 has no national signal by design). Every agent responded strongly to
+  the surplus ratio (0.145–0.242). As A8-g requires, the script stopped and nothing was changed.
+- **E2 diagnosis of the P3 trigger (`src/agents/diagnose_p3.py` → `results/tables/p3_diagnosis_*.csv`,
+  `results/figures/p3_diagnosis_event_study.png`).** No change and no retraining; training-type
+  books only. Findings: (1) the agents use the last-year and moving own A/E more than the cumulative
+  one that P3 sweeps: for run 5 the last-year sweep moves m by up to 0.043 and all mortality inputs
+  together by up to 0.052; for run 12 all own inputs together move m by up to 0.060 in other states
+  (it is flat only at the median state); every agent exceeds the threshold for all mortality inputs
+  together (0.043–0.195 over 9 states). (2) The mortality inputs vary in the books (national A/E SD
+  0.078, up to +0.52; own cumulative A/E SD 0.11), so they could be learned. (3) In an event study of
+  sustained shocks, every agent raises its premium from the first decision with evidence (k = 1),
+  from about 0.99 to 1.05–1.11 within 4–5 years, more than the credibility rule (about 1.04 on the
+  same books); none stays flat while the surplus falls. **Cause:** P3 sweeps one of three
+  correlated own-experience inputs, in one state; the agents spread their use of mortality evidence
+  across the others. A limitation of the test, not a defect of the agents.
+- **Decision (6 Nov 2026, with Nithika).** No agent is changed or retrained. P3's definition is not
+  rewritten after the fact; the trigger and its diagnosis are both reported. This is A8-g as
+  written: the cause was found first, and it is not in the agents, so there is nothing to fix.
+- **E3 training diagnostics (`results/tables/training_diagnostics.csv`,
+  `results/figures/training_curves_all_runs.png`; reported, not results).** Validation score, main
+  seeds 1–5: −0.0099 (SD 0.0043 across seeds), static −0.0439 on the same books. In no-shock books
+  (toy scenario, 1,000 books) the agents' mean multiplier is 0.96–1.01, so the policyholder cost
+  against static ranges from −2.97% to +0.71% of E₀, all within the 1.86% yardstick: no permanent
+  margin was learned (#11); several agents give small discounts, which the reward does not penalise.
+  From the diagnosis: the agents' premium depends most on last year's multiplier (gradual changes,
+  consistent with the smoothness term); early in a shock they respond more slowly than fairness
+  allows (about 1.00–1.03 at k = 1 against m_f 1.12); after the shock ends they keep the premium up
+  (about 1.05–1.09) while the surplus is behind its path, which the recovery allowance permits (#8).
