@@ -148,7 +148,7 @@ Historical scenarios replay 2019–2023 at the book's ages.
 
 | ID | Decision (6 Nov 2026) | Reason |
 |---|---|---|
-| A5-a | **Book-age rule for every historical scenario:** θ_pop(year) = WPP 2024 male deaths at the book's age ± 5 ÷ expected deaths, where expected = that year's actual WPP male population at those ages × the central-basis population q (α not applied). The DCS crude series (Exhibit A method) is reported alongside as a cross-check. WPP 2022–23 are model-based estimates; recorded | One rule for all scenarios, fixed before any scenario's value is computed. Measures the shock at the book's ages, with the same source and basis as the Lee–Carter fit, and is the quantity the agent's national A/E feature reads (env §7, B2). The environment holds exposures at 2018; that changes only the noise of the national signal, not θ |
+| A5-a | **Book-age rule for every historical scenario, m-form (clarified at B1, 6 Nov 2026, before any scenario value existed):** θ_pop(year) = Σ WPP 2024 male deaths ÷ Σ WPP mid-year population × central-basis rate m(x, year), over the book's age ± 5, where m = m_jump·exp(b(k_central − k_2018)) is recovered from the frozen `q_pop_at` as −log(1 − q). The DCS crude series (registered deaths, all ages, against the 2015–2019 linear trend) is reported alongside as a cross-check. Every WPP year in the files is labelled “Model-based Estimates”; the files do not show how much registration data underlies 2022–23 | One rule for all scenarios, fixed before any scenario's value was computed. Measures the shock at the book's ages, with the same source and basis as the Lee–Carter fit, and matches the agent's national A/E feature (env §7, B2). Deaths ÷ mid-year population is a central rate, and the basis jump-off is defined the same way, so θ_pop(2018) = 1 exactly; the q-form deaths ÷ (population × q) would overstate every θ by about 0.15% (m/q ≈ 1 + m/2). The environment applies θ to q; the difference from applying it to m is about (θ − 1)m/2, below 0.02% at these ages |
 | A5-b | **β = 1 (θ_ins = θ_pop) in the main runs.** COVID variants with β = 0.5 and β = 1.5 (explicit θ_ins, separate files), 5,000 books | No Sri Lankan evidence on β; β = 1 is the centre of the training range; the two bounds show how much the national signal's reliability matters |
 | A5-c | **After 2023: θ = 1 and central trend** in the historical scenarios | The shock is over and the basis is right again; persistence is the combined scenario's role |
 | A5-d | **Macro path in every file and the control: actual 2019–2023, then the 2001–2018 means for 2024–2038** (GDP growth 5.43%, inflation 8.29%, T-bill 10.59%, LKR depreciation 4.36%). 2019 depreciation computed from 2018 in the CSV | The agent sees what really happened in the economy and nothing after the data. Macro variables affect no cash flow (env A5-a), so this changes only observations. Caveat carried: the "CCPI" feature is World Bank general CPI (data_provenance) |
@@ -243,4 +243,22 @@ Historical scenarios replay 2019–2023 at the book's ages.
 
 ## 13 · Step notes
 
-(to be filled step by step)
+**B1 — shared θ engine (`src/stress_tests/theta_engine.py` → `results/tables/p4_theta_pop.csv`,
+`results/figures/p4_theta_pop.png`), 6 Nov 2026.** The A5-a rule (m-form) for 2018–2023, reusing the
+frozen `mortality.q_pop_at`, `national_band` and `national_expected` and the frozen `load_k_model`
+(nothing re-coded). Checks (all pass): θ_pop(2018) = 1 to 1e-12 (q-form 1.0012, the m/q effect);
+with 2018 exposures the expected deaths equal the frozen `national_expected` for every band
+2019–2023 (gap 0), 4,046 for 2019 as in env B2; a hand calculation for 2021 equals the engine; the
+DCS workbook's 2019–2021 deaths equal the Exhibit A table. Rerun byte-identical. Correction to the
+plan: the plan's check "2004 and 2009 visible when the rule is applied to 2001–2018" was dropped —
+before 2018 there is no forecast, only the fitted k history, which absorbs those years, so the check
+would be circular; replaced by the jump-off test (check 1).
+
+Result (θ_pop, book age ± 5; DCS all-age ratio to trend in brackets): 2019 age 40: 0.987 (1.008);
+2020: 0.972 (0.888); 2021: 1.116 (1.073); 2022: 0.970 (1.149, provisional); 2023: 0.966 (1.131,
+provisional). Read for the B steps (no decision taken here): 2021 is the only year above 1 at the
+book's ages, larger than the all-age evidence value 1.08 and close to the rough 1.14 for ages 40–59
+noted at env A4-b; 2020 lies below the basis; for 2022–23 the two sources point in opposite
+directions (WPP about 3% below the basis, DCS registered deaths 13–15% above the all-age trend),
+confirming the disagreement to be settled at B4-a. The DCS series is all ages and both sexes, so it
+includes population ageing and any registration catch-up; it is a cross-check only.
