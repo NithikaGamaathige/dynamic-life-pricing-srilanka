@@ -950,3 +950,33 @@ only if triggered, at most two retrains, dated amendment) → F (freeze the agen
 `phase3-training`).
 
 **Budget B (filled at C3, before run 2):** _pending_.
+
+**Stage B — training code (6 Nov 2026).**
+- **B1 run table (`src/agents/runs.py`).** The 12 rows of §13 with seeds 1–12; the PPO settings of
+  A1 written out explicitly (and checked equal to the stable-baselines3 2.8.0 defaults, so a change
+  of library default cannot change a run silently); the A2 constants. Checks: seeds unique and never
+  998/999; the main runs differ only in seed; every other run differs from main in exactly one
+  setting; every row builds its training environment (configuration, settings, reward variant,
+  stop at ruin, γ = 0.99); the frozen spec matches.
+- **B2 training script (`src/agents/train_agent.py`).** Refuses to run if the frozen spec differs,
+  if the step count is not whole rollouts of 2,048, or if the run's files already exist (no
+  overwriting). Asserts every A1 setting in force and γ equal to the reward's. Checkpoints are saved
+  at the start of the rollout after each 102,400 steps, i.e. after the update for all earlier
+  rollouts. Writes `models/agents/run_XX.zip` and `run_XX_meta.json` (run row, steps, PPO
+  settings, reward weights, environment-spec fingerprint, model and checkpoint fingerprints,
+  episodes, times, machine, threads, package versions). TensorBoard to `logs/agents/`.
+- **B3 validation scorer and budget rule (`src/agents/validate.py`).** Score of an agent on a
+  validation book = its discounted return Σ 0.99^k r_k in the run's own training environment
+  (training mode, deterministic actions), book seeds (20261105, 3, 100, j), 1,000 books. The rule
+  picks the right checkpoint on made-up learning curves (rises then flat → the flattening point;
+  flat → the floor; rises then falls → the peak; still rising → extension), and the 2-SE threshold
+  behaves as specified (1 SE better: B stays; 3 SE better: B moves). Property recorded: on pure
+  noise (300 replications) B is at the floor 80% of the time and later 20% (many later comparisons),
+  so the rule errs towards more training, never less, and never triggers the extension. The C2 path
+  (score every checkpoint, write `results/tables/learning_curve_run01.csv` and
+  `results/figures/learning_curve_run01.png`) was tested on a tiny run.
+- **B4 determinism (`src/agents/check_training.py`).** On the 2-core cloud machine: the same seed
+  twice gives identical network weights, and a 10,240-step run gives exactly the weights of a
+  20,480-step run's checkpoint at 10,240 (largest difference 0 in both). So a checkpoint at step B is
+  exactly the agent a B-step run gives. Result on Nithika's laptop: recorded at Stage C.
+- **`.gitignore`.** Trained agents in `models/agents/` are tracked (A6); other model zips stay ignored.

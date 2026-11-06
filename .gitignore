@@ -7,9 +7,11 @@ __pycache__/
 # Virtual environment
 .venv/
 
-# Trained agents — large, regenerable from code + seeds
+# Model files ignored, except the Phase 3b trained agents (protocol §20, A6: tracked and fingerprinted)
 models/*.zip
 models/**/*.zip
+!models/agents/*.zip
+!models/agents/**/*.zip
 
 # Training logs / TensorBoard
 logs/
