@@ -265,6 +265,8 @@ plan: the plan's check "2004 and 2009 visible when the rule is applied to 2001�
 before 2018 there is no forecast, only the fitted k history, which absorbs those years, so the check
 would be circular; replaced by the jump-off test (check 1).
 
+Cross-machine note (7 Nov 2026): on Nithika's laptop (pinned numpy 2.4.6, Windows) the B1 table differs from the cloud reference run only in the last digits of expected deaths and θ for 2019 and 2023 (largest relative difference 4.3e-15, from the vectorised exp/log1p); every other value is identical, and the 13 scenario files, which use θ rounded to 4 d.p., are byte-identical. The laptop's committed table is the reference for later reruns.
+
 Result (θ_pop, book age ± 5; DCS all-age ratio to trend in brackets): 2019 age 40: 0.987 (1.008);
 2020: 0.972 (0.888); 2021: 1.116 (1.073); 2022: 0.970 (1.149, provisional); 2023: 0.966 (1.131,
 provisional). Read for the B steps (no decision taken here): 2021 is the only year above 1 at the
