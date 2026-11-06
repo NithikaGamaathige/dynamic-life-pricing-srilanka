@@ -884,3 +884,44 @@ and with no lives left the recovery allowance is 0. No value changes while lives
   `check_environment_spec()` refuses to run if anything differs (tested: a changed reward.py, a
   changed scenario, a missing file and a changed weight are refused). The script never overwrites
   the spec; a change needs deletion, re-freezing and a dated amendment.
+
+**Stage G — close-out (6 Nov 2026).**
+- **G1 departures from the plan (`Phase3_Gymnasium_Environment_Plan.docx`, 3–4 Nov 2026).**
+
+| Plan | Built | Why |
+|---|---|---|
+| Research plan: 240 monthly steps | Annual steps (A1) | Premiums annual, claims at year-end; no monthly Sri Lankan mortality |
+| T-1: 9 training runs | 12 runs (§13) | Three sensitivities added at Stage A: 2-year lag, random trend, own-book signals |
+| A4-b starting point: a shock starts each year with p ≈ 1/15 | Mixture: 50% of books no shock, otherwise one shock (start, duration 1–5, θ_pop ~ U[1.05, 1.50]) with basis risk β ~ U[0.5, 1.5] | Decided at A4-b and approved with Stage A; a fixed no-shock share keeps any margin incentive measurable |
+| A4-a recommendation: random trend in training | Central trend in the main runs; random trend as sensitivity run 11 | No-shock ruin 0.50% central against 2.65% random (D5 confirms 2.60%) |
+| A8-a: oracle fair multiplier on the true mortality | Fairness mortality counts a shock only from the decision after its first year (amendment 3) | Found in the Stage C review: the reference saw shocks before they began |
+| A8-f reason: expected shaping removes death luck | Kept; reason corrected at F2 | The audit measured the effect (5–14% higher episode-return SD); ranking provably unaffected |
+| A8-g example rule: λ_fair just large enough that 1.2 loses to 1.0 with no shock | Money equivalence: C_ruin = 1 (the capital), λ_fair = E₀/u | The example rule makes a permanent margin optimal in the training mix |
+| Layout: one `check_environment.py` for C4 and D | Separate scripts per step (`check_wiring.py`, `bridge_*.py`, `random_trend_check.py`, `constant_policies.py`, `check_environment.py`) | Long Monte Carlo runs kept apart from fast checks |
+| D6 includes the credibility rule | Credibility rule in the F2 audit and the E2 harness | Its standard was fixed only at E2 |
+| E1: two toy scenarios | Three (adds `toy_no_shock`) | Needed for the E2 static no-shock check |
+| E3: paired confidence intervals | t interval for money; Newcombe (1998, method 10) for ruin | Small ruin rates; Wald covers too rarely (measured) |
+| E2 metrics (plan step 4.8) | Adds `pv_above_reference` | Reminder #8: separates a pure margin from recovery |
+| Not in the plan | Observation and reward guards for a book with no lives left (D7); failure mode 13 (evaluation without a scenario) | Found while building Stage D |
+
+- **G2 reproducibility (`src/environment/run_phase3.py`).** Checks the environment against
+  `models/environment_spec.json`, backs up the 6 result tables and the frozen files outside the
+  repository, reruns the 24 check scripts in order (timing excluded), and requires the 6 tables
+  byte-identical and the spec and 3 scenario files unchanged. Writes `results/phase3_manifest.sha256`
+  (10 lines). Nothing is deleted. On the 2-core cloud machine: 36 minutes, PASS (about twice that on Nithika's laptop).
+- **G3 supervisor note (for Prof. Perera).** "Phase 3 is complete. The simulated insurer
+  (`InsurancePricingEnv`) implements every Stage A decision you approved on 4 November, with three
+  dated amendments made before any training: the surplus scale of the observation, the
+  depreciation form of the exchange-rate feature, and a correction so that the fairness reference
+  counts a shock only once its first year has been observed. With the premium held at the static
+  level it reproduces Phase 2 exactly: deterministic paths to 1e-15 per policy, and the Monte Carlo
+  loss, SD and 0.5% ruin within sampling error on 20,000 books per case. Look-ahead, pairing, ruin,
+  edge-case and planted-bug tests all pass. The reward weights were fixed on 6 November from an audit
+  of eight fixed pricing policies, before any agent exists: ruin is priced at the capital and
+  overcharging at its money value, so a permanent margin is clearly penalised while responding to
+  evidence is rewarded; two ×4 variants test the trade-off. Pathology criteria for after training are
+  written down. The environment is frozen by fingerprint, and the full set of checks reruns with
+  byte-identical results. Training (12 runs, about 11.5 hours on my laptop at one million steps each)
+  is next; the budget per run will be set from the first learning curve."
+- **G3 tag.** `phase3-environment`, on the commit that adds this note and the manifest
+  (`models/environment_spec.json` is part of that commit's tree).

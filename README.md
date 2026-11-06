@@ -43,4 +43,7 @@ principle baseline, with SHAP explainability.
   `phase2-static-baseline`). Includes the numerical companion to the Static-Failure Proposition
   (Stage E) and the loss-variance, Monte Carlo and no-shock ruin inputs for the environment
   (Stage F). Supervisor decisions recorded on 3 Nov 2026 (protocol §10).
-- Phase 3 — environment and PPO training: next.
+- Phase 3 — the environment (`InsurancePricingEnv`): complete and frozen
+  (`models/environment_spec.json`, tag `phase3-environment`). Decisions and step notes in
+  `docs/environment_protocol.md`; verify with `python src/environment/run_phase3.py`.
+- PPO training: next (12 runs, protocol §13).

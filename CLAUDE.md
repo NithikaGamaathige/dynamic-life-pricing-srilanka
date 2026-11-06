@@ -89,3 +89,25 @@ their printed output / generated files instead.
 - Environment inputs decided in §10: N = 10,000 policies of LKR 1m, starting capital at the 99.5%
   no-shock level (F3), ruin = surplus < 0, flat i = 9% in the cash flows, ≥ 1,000 seeds per scenario.
 - Monte Carlo outputs and figures are reproducible only with the pinned numpy 2.4.6 / matplotlib 3.11.0.
+
+## Phase 3 — environment (complete, frozen)
+
+- Code in `src/environment/`; protocol in `docs/environment_protocol.md` (decisions §1–§13, open
+  items §15, failure modes §16, amendments §17, supervisor review §18, step notes §19).
+- `InsurancePricingEnv` (`insurance_env.py`) only wires pure modules: `inputs` (B1), `mortality`,
+  `shocks`, `macro`, `claims`, `accounts`, `reward`, `observation` (B2–B8). Reward weights and the
+  pathology criteria live in `reward_config.py` (F2); the evaluation harness in `evaluate.py`;
+  scenario files in `data/scenarios/` (read by `scenarios.py`); paired statistics in `paired_stats.py`.
+- Verify Phase 3 with `python src/environment/run_phase3.py` (about 1–1.5 h on the laptop). It checks the frozen
+  spec, reruns the 24 check scripts, deletes nothing, and confirms the 6 result tables are
+  byte-identical (fingerprints in `results/phase3_manifest.sha256`).
+- The environment is frozen by `models/environment_spec.json`. Training and evaluation must call
+  `freeze_environment.check_environment_spec()` first. Never edit environment code, reward weights or
+  scenario files without a dated amendment (§17) and a re-freeze.
+- Every evaluation passes an explicit scenario file (failure mode 13); training mode refuses
+  scenarios. Seeds: training `(20261105, 1, run, episode)`, evaluation `(20261105, 2, seed_id, j)`,
+  checks `(20261105, 3, check, j)`.
+- PPO's `gamma` must equal the reward's γ = 0.99 (failure mode 11). Evaluation uses
+  `predict(obs, deterministic=True)` (E2-b).
+- Results are reproducible only with the pinned numpy, scipy, gymnasium, stable-baselines3 and torch
+  versions (recorded in the spec).
