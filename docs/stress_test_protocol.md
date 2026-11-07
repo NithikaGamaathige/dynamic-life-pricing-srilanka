@@ -187,10 +187,10 @@ Historical scenarios replay 2019–2023 at the book's ages.
 | ID | Decision (6 Nov 2026) | Reason |
 |---|---|---|
 | B-w | **Each historical scenario carries only its own event years** from the B1 table: Easter 2019; COVID 2020–2021; 2022 crisis 2022–2023; θ = 1 in every other year (and A5-c after 2023). The macro path is A5-d in every scenario | Each historical scenario isolates one event, so its effect can be read on its own; the combined scenario (B5) puts the observed sequence together |
-| B2-a | **Easter catastrophe claims: 15 extra deaths per 10,000 policies in 2019**, the Solvency II standard-formula life-catastrophe shock ("an instantaneous increase of 0.15 percentage points to the mortality rates", Delegated Regulation (EU) 2015/35, Art. 143), a 1-in-200 one-year event. The population-rate calibration is reported in the scenario notes, not run. θ_pop 2019 = 0.987 (B1, own event year). **Conditional:** if an IRCSL risk-based-capital catastrophe or pandemic mortality charge exists, it replaces the Solvency II value before the C6 freeze, by dated note | Population rate: the official toll, revised to 253 on 25 Apr 2019 (later reports cite about 269), over 21.8 million people is about 0.12 per 10,000, which the scenario format rounds to 0 at N = 10,000: the literal scenario would be the control. The stress size is taken from an external regulatory calibration rather than chosen. Claims-concentration framing (claim-discipline rule): no population-rate argument is made |
+| B2-a | **Easter catastrophe claims: 15 extra deaths per 10,000 policies in 2019**, the Solvency II standard-formula life-catastrophe shock ("an instantaneous increase of 0.15 percentage points to the mortality rates", Delegated Regulation (EU) 2015/35, Art. 143), a 1-in-200 one-year event. **The same size is the Sri Lankan proposal:** IRCSL RBC Task Force, *Outcomes of Industry Consultation on proposed RBC refinements by RBC Task Force* (21 July 2025), Section 5, proposes a catastrophe charge of "1.5 per 1000 life insured … applied as an absolute increase of 0.15% in the annual mortality rate over the next 12 months", and states that the 2015 RBC Rules have no catastrophe charge for long-term business (checked 7 Nov 2026; whether adopted since is to be confirmed). The population-rate calibration is reported in the scenario notes, not run. θ_pop 2019 = 0.987 (B1, own event year). **Condition resolved 7 Nov 2026:** the IRCSL proposal gives the identical value, so the files are unchanged; the IRCSL source is cited in the protocol and data_provenance §14 | Population rate: the official toll, revised to 253 on 25 Apr 2019 (later reports cite about 269), over 21.8 million people is about 0.12 per 10,000, which the scenario format rounds to 0 at N = 10,000: the literal scenario would be the control. The stress size is taken from an external regulatory calibration rather than chosen. Claims-concentration framing (claim-discipline rule): no population-rate argument is made |
 
 | B3-a | **COVID = 2021 only: θ_pop 2021 = 1.1163** (B1, rounded to 4 d.p.); 2020 = 1, its B1 value 0.9723 not used | The frozen fairness reference (`insurance_env._fair_q`) treats every run of consecutive years with θ ≠ 1 as one shock and knows the whole run from the decision after its first year. With the 2020 dip kept, 2020–2021 would be one run and m_ref would price the 2021 spike at the 2021 decision: look-ahead that inflates the oracle (H2a) and shrinks `pv_above_reference` in PPO's favour (H2b condition 2). The 2021-only window is the one Phase 2 §10.7 approved and the H1 prediction note refers to |
-| B4-a | **2022 crisis: θ_pop 2022 = 0.9697, 2023 = 0.9657** (B1, the A5-a rule as pre-committed) with the A5-d macro path | The rule was fixed before its values were computed. DCS all-age registered deaths point the other way (+15% / +13% over the 2015–2019 trend, provisional); recorded, not used. The scenario is mainly a test of reaction to macro inputs. The 2022–2023 run is one two-year episode, so at the 2023 decision the fairness reference already includes 2023's 0.9657 (the protocol's definition of a shock; effect small and favourable) |
+| B4-a | **2022 crisis: θ 2022 = 1.1487, 2023 = 1.1310** — the DCS registered-death ratios to the 2015–2019 trend (all ages, both sexes, provisional), applied to the book's ages, with the A5-d macro path. **Amended 7 Nov 2026 (amendment 1, §12)**; originally the A5-a WPP book-age values 0.9697 / 0.9657 | Prof. Perera judged the DCS 2022–23 excess real (review of 7 Nov 2026), and WPP 2024 shows no 2022–23 excess at any age (below 60: 0.98 of the 2015–19 trend; 60+: 0.99–1.00), so the WPP values for these two years appear not to reflect the registrations. Assumes the excess was age-uniform (unknown; in 2021 the book-age shock 1.116 exceeded the all-age 1.073). Inside the training envelope (size 1.05–1.50, 2 years). One two-year episode in the fairness reference: unseen at the 2022 decision, included from the 2023 decision |
 | **B5-a (IMPORTANT)** | **Combined: the Easter 2019 stress (θ 0.9870, 15 extra deaths per 10,000) + θ = 1.1163 for 2021–2025**, with the A5-d macro path (real 2022 crisis); 2020 = 1 | "What if the COVID-era elevation had persisted". The level is the observed 2021 value and the duration (5 years) is the training generator's maximum, so no new number is chosen; size and duration stay within the training envelope, so the test is about combination and timing. The plan's "observed sequence, then persistence" was dropped because the observed 2022–23 values are below the basis. 2020 = 1 keeps the two events separate runs in the fairness reference |
 | B6-a | **Fast improvement: trend dk = k_central − 1.96·sd** of the frozen adopted forecast (pointwise lower edge of the 95% prediction interval, drift uncertainty included), every year 2019–2038; θ = 1 | Uses the basis's own uncertainty, so no new parameter. A replayed dk path lets the fairness reference learn the improvement year by year (realised to t − 1, then the drift: no look-ahead), whereas a θ < 1 run would be known in full after its first year. Book-age q is 3.1% / 9.3% / 10.7% below the basis in 2019 / 2028 / 2038. Outside the training distribution (training never improved faster than the central trend) |
 
@@ -224,14 +224,20 @@ Historical scenarios replay 2019–2023 at the book's ages.
 - All results are conditional on the simulated environment, the training generator, α, β and the
   reviewable-premium assumption; none is a claim about a real insurer.
 - Scenarios are calibrated to population mortality; the book's experience is α·θ·q with an assumed β.
-- Easter at the population rate is invisible at book scale; any stress version rests on an unsourced
-  concentration assumption.
-- 2022–23 mortality evidence conflicts between DCS registered counts and WPP estimates.
+- Easter at the population rate is invisible at book scale; the stress size (15 per 10,000) is a
+  regulatory catastrophe calibration (Solvency II; the identical IRCSL 2025 proposal), not a measurement
+  of the attacks.
+- 2022–23 mortality: the crisis scenario uses DCS all-age registered-death ratios (provisional) on the
+  supervisor's judgement that the excess is real; WPP 2024 shows none. Applying all-age ratios to the
+  book's ages assumes the excess was age-uniform (amendment 1).
 - The 2021 COVID shock reaches the agent's evidence only after it ends (lag 1): the test is about
   recovery, not prevention.
 - The action bound [0.8, 1.2] limits what any responsive policy can achieve against large sustained
   shocks.
-- Macro variables affect nothing in the simulated world; the 2022 scenario tests spurious reliance.
+- Macro variables affect nothing in the simulated world. Every scenario file and the control carry
+  the same actual 2019–2023 macro path (A5-d), so Phase 4 cannot isolate a reaction to macro inputs;
+  that test moves to Phase 5 (a policy sweep varying only the macro inputs). Plan step E9 is corrected
+  accordingly.
 - Only Male 40/20 agents exist.
 - The operational thresholds of H1 and H2 were fixed after the D4 static result had been seen (§2).
 
@@ -243,14 +249,26 @@ Historical scenarios replay 2019–2023 at the book's ages.
   their timing (§2).
 - The book-age calibration rule (A5-a) and β = 1 with a 0.5/1.5 sensitivity (A5-b).
 - The 2022–23 mortality disagreement: real excess or registration catch-up (input to B4-a).
-- The combined adversarial scenario (B5-a), still open.
+- The combined adversarial scenario (B5-a).
 - Scope: Male 60/10 left out; N = 100,000 on two scenarios; the oracle reference.
 
-**Approval:** (to be recorded)
+**Approval:** Prof. Sanjeewa Perera approved the protocol (§1–§9, the hypotheses and their stated
+timing, the calibration rules and the scenarios) on **7 November 2026**, verbally. On the 2022–23
+question his view was that the DCS excess is real; this led to amendment 1 (§12), made the same day,
+before the lock and before any scenario was run.
 
 ## 12 · Amendments
 
-(none)
+**Amendment 1 — 7 November 2026 — 2022 crisis mortality (B4-a).** Changed θ for 2022–2023 in
+`p4_crisis2022` (and `_rt`) from the A5-a WPP book-age values 0.9697 / 0.9657 to the DCS all-age
+registered-death ratios 1.1487 / 1.1310. Why: Prof. Perera judged the DCS excess real at the review of
+7 Nov 2026, and WPP 2024 shows no 2022–23 excess at any age, so the WPP input appears not to reflect
+those registrations. Timing: after the B1 θ values had been seen; before the lock, before the C6
+freeze and before any policy had been run on any scenario (no Phase 4 result existed). The A5-a rule
+is unchanged for every other year and scenario; the WPP values stay in the B1 table. Assumption
+stated: the excess is age-uniform. Implemented by `write_scenarios.py`, which replaces the two files
+only if they still hold their exact pre-amendment content (old fingerprints 424638888644… and
+4b07181ab227…; the old versions remain in git history). Commit: see git log ("Phase 4 amendment 1").
 
 ## 13 · Step notes
 
@@ -313,3 +331,13 @@ appears in Easter (2019, 0.9870), crisis (2022–23) and combined (2019); catast
 Easter and combined; dk replay only in fast improvement. All of these are outside the training
 distribution (training drew θ ∈ [1.05, 1.50], no catastrophes, macro from 2001–2018).
 Provenance entries added to `docs/data_provenance.md` §14.
+
+**Supervisor review and amendment 1, 7 Nov 2026.** Approved verbally (§11). IRCSL check: the RBC
+Task Force consultation outcomes (21 Jul 2025, Section 5) propose a catastrophe charge of 1.5 per
+1,000 lives insured, identical to the Solvency II value used, and confirm that the 2015 Rules have
+none; scenario files unchanged. 2022–23: amendment 1 (§12). WPP check behind it: WPP 2024 all-sex
+deaths against the 2015–2019 linear trend are 0.981 / 0.979 (under 60) and 0.993 / 0.996 (60+) in
+2022 / 2023, against DCS registered deaths 1.149 / 1.131. Correction to the plan: step E9's macro test
+(compare the 2022 scenario with the control) cannot work, because every file carries the same macro
+path (A5-d); the test of reaction to macro inputs moves to Phase 5 (policy sweep varying only the
+macro inputs).

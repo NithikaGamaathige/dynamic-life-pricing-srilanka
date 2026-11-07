@@ -3,8 +3,8 @@
   "status": "Phase 4 stress scenario, calibrated at B7 (7 Nov 2026); frozen at C6",
   "seed_id": 4,
   "theta_pop": {
-    "2022": 0.9697,
-    "2023": 0.9657
+    "2022": 1.1487,
+    "2023": 1.131
   },
   "trend": "random",
   "macro": {
@@ -130,12 +130,12 @@
     }
   },
   "extra_deaths_per_10000": {},
-  "notes": "Male 40/20 book issued 1 Jan 2019 (age 40 + year - 2019). Macro: actual 2019-2023, then the 2001-2018 means (A5-d). Years not listed have theta = 1 (A5-c, B-w). 2022 economic crisis (B4-a): 2022-2023 B1 values (A5-a rule, WPP book ages). DCS registered all-age deaths point the other way (about +15% and +13% over the 2015-2019 trend, provisional): recorded, not used. The 2022 LKR depreciation standardises beyond the observation clip (A5-e). Mainly a test of reaction to macro inputs, which affect no cash flow (env A5-a). Random-trend copy for run 11 (env A4-a sensitivity); otherwise identical.",
+  "notes": "Male 40/20 book issued 1 Jan 2019 (age 40 + year - 2019). Macro: actual 2019-2023, then the 2001-2018 means (A5-d). Years not listed have theta = 1 (A5-c, B-w). 2022 economic crisis (B4-a, amendment 1 of 7 Nov 2026): 2022-2023 DCS registered deaths (all ages, both sexes, provisional) over the 2015-2019 linear trend, applied to the book's ages (assumes the excess was age-uniform). Replaces the A5-a WPP book-age values (0.9697 / 0.9657), because the supervisor judged the DCS excess real and WPP 2024 shows no 2022-2023 excess at any age. One two-year episode in the fairness reference. With the real 2022 macro crisis; the 2022 LKR depreciation standardises beyond the observation clip (A5-e). Random-trend copy for run 11 (env A4-a sensitivity); otherwise identical.",
   "sources": [
+    "DCS registered deaths 2015-2023, all ages, both sexes (2022-2023 provisional), ratio to the 2015-2019 linear trend: results/tables/p4_theta_pop.csv column dcs_ratio",
     "Phase 4 B1 theta engine, results/tables/p4_theta_pop.csv (A5-a book-age rule, m-form)",
     "UN World Population Prospects 2024, single-age deaths and population, Sri Lanka (data/raw/un_wpp/)",
     "Frozen Lee-Carter basis, adopted, Male (models/lee_carter_basis_male.npz)",
-    "DCS registered deaths 2015-2023 (cross-check only, results/tables/p4_theta_pop.csv)",
     "World Bank Open Data (GDP growth, CPI inflation, LKR/USD) and CBSL Annual Economic Review (364-day T-bill), data/raw/cbsl/cbsl_macro_annual_2000_2023.csv"
   ]
 }

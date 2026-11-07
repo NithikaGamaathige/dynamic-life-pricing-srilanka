@@ -17,7 +17,7 @@ Scenarios (theta values: B1 table results/tables/p4_theta_pop.csv, rounded to 4 
   p4_easter2019         theta_pop 2019 = B1 value; 15 extra deaths per 10,000 in 2019
                         (Solvency II Art. 143 life-CAT shock)                    (B2-a, B-w)
   p4_covid2021          theta_pop 2021 = B1 value; 2020 = 1 (no dip)             (B3-a, B-w)
-  p4_crisis2022         theta_pop 2022, 2023 = B1 values (A5-a rule)              (B4-a, B-w)
+  p4_crisis2022         theta_pop 2022, 2023 = B1 DCS all-age ratios to trend     (B4-a, amendment 1)
   p4_combined           Easter 2019 (theta and CAT) + the 2021 B1 level for 2021-2025
                         (5 years = training maximum duration)                      (B5-a)
   p4_fast_improvement   trend dk = k_central - 1.96 sd (frozen adopted forecast), 2019-2038;
@@ -34,7 +34,8 @@ Checks (all must pass):
      book's true q equal the file exactly
   3. shock runs: the runs of consecutive years with theta_ins != 1 (which the frozen fairness
      reference treats as one shock each) are exactly the declared events
-  4. fairness timing: COVID -- at the 2021 decision q_fair = basis (shock not yet seen), at 2022 the
+  4. fairness timing: crisis -- at the 2022 decision q_fair = basis, from the 2023 decision the
+     2023 value is in the reference (one two-year episode); COVID -- at the 2021 decision q_fair = basis (shock not yet seen), at 2022 the
      reference for 2022 on is the basis again (one-year shock over); combined -- at the 2022
      decision q_fair for 2022-2025 = 1.1163 x basis and 2026 on = basis; fast improvement -- q_fair
      at each decision uses the realised dk to t-1 then the drift (no look-ahead)
@@ -42,11 +43,17 @@ Checks (all must pass):
 Recorded (B8 summary): standardised macro features beyond the +/-10 clip, and every feature that
 lies outside the 2001-2018 training range.
 
+Amendment 1 (7 Nov 2026, before the lock and before any scenario was run): the crisis files use the
+DCS ratios instead of the WPP book-age values. The two files written before the amendment are replaced
+only if they still hold exactly their pre-amendment content (fingerprints in AMENDED); any other
+difference is still refused. The old versions stay in git history.
+
 Outputs: data/stress_scenarios/*.json, results/tables/p4_scenario_summary.csv
 Protocol: docs/stress_test_protocol.md §5, §6, §8 and the B7/B8 step notes.
 """
 
 import csv
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -82,22 +89,38 @@ SRC_B1 = "Phase 4 B1 theta engine, results/tables/p4_theta_pop.csv (A5-a book-ag
 SRC_MACRO = ("World Bank Open Data (GDP growth, CPI inflation, LKR/USD) and CBSL Annual Economic Review "
              "(364-day T-bill), data/raw/cbsl/cbsl_macro_annual_2000_2023.csv")
 SRC_CAT = "Commission Delegated Regulation (EU) 2015/35 (Solvency II), Article 143, life-catastrophe risk sub-module"
+SRC_IRCSL = ("IRCSL RBC Task Force, 'Outcomes of Industry Consultation on proposed RBC refinements by RBC Task "
+             "Force' (21 Jul 2025), Section 5: proposed catastrophe charge 1.5 per 1,000 lives insured "
+             "(absolute +0.15% annual mortality for 12 months); no catastrophe charge in the 2015 RBC Rules")
+SRC_DCS_CRISIS = ("DCS registered deaths 2015-2023, all ages, both sexes (2022-2023 provisional), ratio to the "
+                  "2015-2019 linear trend: results/tables/p4_theta_pop.csv column dcs_ratio")
+AMENDED = {      # amendment 1: file -> SHA-256 (LF) of its content before the amendment
+    "p4_crisis2022": "424638888644f0f729db132694117e36ec29be418a3bced65eab5f9539f5ee1e",
+    "p4_crisis2022_rt": "4b07181ab227c1664e2c16306b0013391030fbe24b4fb9757a21342a39e6cec0",
+}
 SRC_TOLL = "Easter Sunday attacks toll revised to 253 on 25 Apr 2019 (Dawn, 26 Apr 2019); population-rate only"
 SRC_DCS = "DCS registered deaths 2015-2023 (cross-check only, results/tables/p4_theta_pop.csv)"
 
 
 # --------------------------------------------------------------------------------- inputs
 def b1_theta():
-    """{year: theta_pop} from the committed B1 table, after checking it equals a fresh recomputation."""
+    """({year: theta_pop}, {year: dcs_ratio}) from the committed B1 table, after checking it equals a
+    fresh recomputation (theta_pop exactly; dcs_ratio to 1e-12)."""
     K = load_k_model(TE.SEX, "adopted")
     D, P = TE.read_wpp(TE.DEATHS_CSV), TE.read_wpp(TE.POP_CSV)
     fresh = {r["year"]: r["theta_pop"] for r in (TE.theta_row(K, D, P, y) for y in TE.YEARS)}
-    on_disk = {}
+    on_disk, dcs = {}, {}
     with open(TE.OUT_CSV, newline="", encoding="utf-8") as f:
         for r in csv.DictReader(f):
             on_disk[int(r["year"])] = float(r["theta_pop"])
+            dcs[int(r["year"])] = float(r["dcs_ratio"])
     assert on_disk == fresh, "results/tables/p4_theta_pop.csv differs from a fresh B1 run: rerun theta_engine.py"
-    return {y: round(v, ROUND) for y, v in on_disk.items()}
+    deaths, _ = TE.dcs_deaths()
+    yrs = np.arange(TE.TREND_YEARS[0], TE.TREND_YEARS[1] + 1)
+    slope, icept = np.polyfit(yrs, [deaths[y] for y in yrs], 1)
+    for y in (2022, 2023):
+        assert abs(dcs[y] - deaths[y] / float(slope * y + icept)) < 1e-12, f"dcs_ratio {y} differs from a fresh run"
+    return ({y: round(v, ROUND) for y, v in on_disk.items()}, {y: round(v, ROUND) for y, v in dcs.items()})
 
 
 def macro_path():
@@ -117,7 +140,7 @@ def fast_dk():
 
 
 # ------------------------------------------------------------------------------ scenarios
-def build_specs(th):
+def build_specs(th, dcs):
     macro = macro_path()
 
     def spec(name, theta_pop, notes, sources, extra=None, trend="central", theta_ins=None):
@@ -150,12 +173,14 @@ def build_specs(th):
         "look-ahead) and matches the Phase 2 approved 2021-only window (static protocol 10.7).",
         [SRC_B1, SRC_WPP, SRC_BASIS, SRC_DCS, SRC_MACRO])
     S["p4_crisis2022"] = spec(
-        "p4_crisis2022", {2022: th[2022], 2023: th[2023]},
-        common + "2022 economic crisis (B4-a): 2022-2023 B1 values (A5-a rule, WPP book ages). DCS "
-        "registered all-age deaths point the other way (about +15% and +13% over the 2015-2019 trend, "
-        "provisional): recorded, not used. The 2022 LKR depreciation standardises beyond the observation "
-        "clip (A5-e). Mainly a test of reaction to macro inputs, which affect no cash flow (env A5-a).",
-        [SRC_B1, SRC_WPP, SRC_BASIS, SRC_DCS, SRC_MACRO])
+        "p4_crisis2022", {2022: dcs[2022], 2023: dcs[2023]},
+        common + "2022 economic crisis (B4-a, amendment 1 of 7 Nov 2026): 2022-2023 DCS registered deaths "
+        "(all ages, both sexes, provisional) over the 2015-2019 linear trend, applied to the book's ages "
+        "(assumes the excess was age-uniform). Replaces the A5-a WPP book-age values "
+        f"({th[2022]} / {th[2023]}), because the supervisor judged the DCS excess real and WPP 2024 shows no "
+        "2022-2023 excess at any age. One two-year episode in the fairness reference. With the real 2022 "
+        "macro crisis; the 2022 LKR depreciation standardises beyond the observation clip (A5-e).",
+        [SRC_DCS_CRISIS, SRC_B1, SRC_WPP, SRC_BASIS, SRC_MACRO])
     comb = {2019: th[2019], **{y: th[2021] for y in PERSIST_YEARS}}
     S["p4_combined"] = spec(
         "p4_combined", comb,
@@ -195,7 +220,12 @@ def write_files(S):
         text = json.dumps(s, indent=2, ensure_ascii=False) + "\n"
         path = OUT_DIR / f"{name}.json"
         if path.exists():
-            if path.read_bytes().replace(b"\r\n", b"\n") != text.encode("utf-8"):
+            old = path.read_bytes().replace(b"\r\n", b"\n")
+            if old != text.encode("utf-8") and hashlib.sha256(old).hexdigest() == AMENDED.get(name):
+                path.write_bytes(text.encode("utf-8"))
+                status[name] = "amended"
+                continue
+            if old != text.encode("utf-8"):
                 raise RuntimeError(f"{path.name} exists with different content: a change needs a dated "
                                    "amendment (protocol rule 5); nothing was overwritten")
             status[name] = "unchanged"
@@ -269,6 +299,11 @@ def check_file(name, s):
 def fairness_checks(name, env, theta_ins):
     basis = env.inputs["q_basis"]
     t_of = lambda year: year - 2019
+    if name == "p4_crisis2022":
+        assert np.array_equal(env._fair_q(t_of(2022)), basis), "crisis: 2022 shock seen at the 2022 decision"
+        q = env._fair_q(t_of(2023))
+        assert np.array_equal(q[t_of(2023)], min(theta_ins[t_of(2023)] * basis[t_of(2023)], 1.0)) and \
+            np.array_equal(q[t_of(2024):], basis[t_of(2024):]), "crisis: reference at the 2023 decision"
     if name.startswith("p4_covid2021"):
         assert np.array_equal(env._fair_q(t_of(2021)), basis), f"{name}: 2021 shock seen at the 2021 decision"
         assert np.array_equal(env._fair_q(t_of(2022))[t_of(2022):], basis[t_of(2022):]), \
@@ -342,8 +377,8 @@ def write_summary(rows):
 
 
 def main():
-    th = b1_theta()                                                      # check 5
-    S = build_specs(th)
+    th, dcs = b1_theta()                                                 # check 5
+    S = build_specs(th, dcs)
     status = write_files(S)
     fps = {name: check_file(name, s) for name, s in S.items()}
     rows = summary_rows(S)
@@ -356,9 +391,9 @@ def main():
     print("  check 2: replay exact (theta_pop, theta_ins, catastrophe deaths, macro, dk, book q); "
           "N = 100,000 also for control, COVID, combined")
     print("  check 3: shock runs equal the declared events")
-    print("  check 4: fairness timing (COVID one-year shock never priced ahead; combined 2022-25 known from "
-          "the 2022 decision; fast improvement realised to t-1)")
-    print("  check 5: B1 table on disk equals a fresh recomputation")
+    print("  check 4: fairness timing (crisis 2023 known from the 2023 decision; COVID one-year shock never "
+          "priced ahead; combined 2022-25 known from the 2022 decision; fast improvement realised to t-1)")
+    print("  check 5: B1 table on disk equals a fresh recomputation (theta_pop and the DCS ratios)")
     print("B8 summary (results/tables/p4_scenario_summary.csv):")
     for r in rows:
         if r["scenario"].endswith("_rt"):

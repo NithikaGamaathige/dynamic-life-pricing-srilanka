@@ -657,6 +657,18 @@ No new raw data file is added in Phase 4. The scenarios are built from data alre
 - Caveat: a European regulatory calibration, not Sri Lankan; to be replaced before the C6 freeze if
   an IRCSL risk-based-capital catastrophe or pandemic mortality charge is found (protocol B2-a)
 
+**14.1b IRCSL proposed catastrophe charge (same value, Sri Lankan source)**
+- Publisher: RBC Task Force, report to the Insurance Regulatory Commission of Sri Lanka (IRCSL)
+- Item: "Outcomes of Industry Consultation on proposed RBC refinements by RBC Task Force"
+  (21 July 2025), Section 5 "Introduction of catastrophe risk charge for long term insurance
+  business": "1.5 per 1000 life insured … applied as an absolute increase of 0.15% in the annual
+  mortality rate over the next 12 months"; states the 2015 RBC Rules have no catastrophe charge for
+  long-term business
+- Source URL: https://ircsl.gov.lk/bfd_download/public-consultation-revision-to-solvency-margin-risk-based-capital-rules-2015
+- Accessed: 7 November 2026
+- Status: a proposal at the date of the document; adoption to be confirmed
+- Used for: confirms the 15 per 10,000 Easter stress (14.1); no file changed
+
 **14.2 Easter Sunday attacks death toll (population-rate calculation only)**
 - Item: official toll revised from 359 to 253 on 25 April 2019 (Deputy Defence Minister), as
   reported by Dawn, 26 April 2019; later reports often cite about 269
@@ -674,3 +686,6 @@ No new raw data file is added in Phase 4. The scenarios are built from data alre
   `results/tables/p4_scenario_summary.csv` from `src/stress_tests/write_scenarios.py`; inputs are
   the B1 table, the frozen basis (fast-improvement dk path), the macro CSV (actual 2019–2023, then
   the 2001–2018 means) and 14.1.
+- Amendment 1 (7 Nov 2026): `p4_crisis2022` and `p4_crisis2022_rt` use the DCS registered-death
+  ratios 2022–2023 (B1 table, column dcs_ratio; DCS 2019–2025 workbook, provisional) instead of the
+  WPP book-age values (protocol §12).
