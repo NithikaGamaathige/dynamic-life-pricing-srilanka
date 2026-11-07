@@ -341,3 +341,40 @@ deaths against the 2015–2019 linear trend are 0.981 / 0.979 (under 60) and 0.9
 (compare the 2022 scenario with the control) cannot work, because every file carries the same macro
 path (A5-d); the test of reaction to macro inputs moves to Phase 5 (policy sweep varying only the
 macro inputs).
+
+**C1 — deterministic static bridge (`src/stress_tests/bridge.py` → `results/tables/p4_bridge_static.csv`,
+`p4_bridge_reference.csv`), 7 Nov 2026.** The static policy run through every scenario with expected
+deaths (the frozen `expected_deaths` mode) equals an independent hand recursion in every year (in-force,
+assets, surplus to 1e-12 per policy; true q to 3.2e-14 relative, the precision of the stored basis
+surface), on 23 settings: the six main files at α 0.5 / 0.6 / 0.7, the two β files, and control /
+COVID / combined at N = 100,000. Static cash flows are linear in the deaths and do not depend on ruin,
+so these deterministic values are the exact means under binomial deaths (central trend): deductive
+predictions for C5. Static, α 0.6, N = 10,000 (terminal surplus LKR m; PV loss at issue % of E₀;
+lowest surplus ratio): control 158.3, 0.00%, 1.000; Easter 82.2, 6.05%, 0.520; COVID 150.2, 0.65%,
+0.949; crisis 139.6, 1.49%, 0.882; combined 43.6, 9.12%, 0.276; fast improvement 263.6, −8.37%, 1.015.
+No scenario ruins the deterministic static book at N = 10,000; at N = 100,000 the combined scenario
+does (lowest ratio −1.30), because the 99.5% capital grows like √N while the shock loss grows like N.
+Sign of the PV loss as the Static-Failure Proposition requires (> 0 adverse, < 0 improvement). The
+fairness reference along the static path behaves as the rule implies (check 5): m_f = 1 throughout
+for Easter and COVID (one-year events never raise it), m_f > 1 only at the 2023 decision for the
+crisis and at 2022–2025 for combined, m_f < 1 throughout for fast improvement; the recovery allowance
+lifts m_ref above 1 after every adverse event.
+
+**C2 — settings map and run table (`src/stress_tests/settings_map.py` → `results/tables/p4_run_table.csv`),
+7 Nov 2026.** Eight settings (main, beta, n100k, alpha05, alpha07, lag2, rtrend, own), 190 rows,
+1,190,000 books, 22.61 million book-years. Each agent is evaluated only in its training setting
+(runs 8 and 9 share the main setting: the reward weights enter no metric); every agent row has static
+and credibility rows on the same books. All 12 agents load against `models/agents_spec.json`, their
+spaces match the evaluation environments, and a one-book smoke test on the frozen toy file
+`toy_no_shock.json` gives 19 finite actions in range for every agent except run 11 (random-trend
+setting, not compatible with the toy file's central trend; load and spaces checked). No Phase 4
+scenario was run.
+
+**C3 — oracle reference policy (`src/stress_tests/oracle.py`), 7 Nov 2026.** `OraclePolicy` computes
+m_ref with the frozen `reference_multiplier` on the frozen `_fair_q(t)` from the book's state before
+the action and charges clip(m_ref, 0.8, 1.2). On the three frozen toy files (200 books each, main
+setting; no Phase 4 scenario used): the multiplier charged equals clip(recorded m_ref) to 6e-9 (float32
+action), pv_above_reference ≤ 2e-9 × E₀, and a hand-coded fair multiplier equals the recorded m_f to
+4e-16. The clip binds at 4–6% of toy decisions, even without a shock: late in the term the recovery
+allowance divides a deficit by a small remaining annuity, so m_ref can exceed 1.2. The post-ruin freeze
+was not exercised (no toy book was ruined); it is the frozen environment's own D7 test.
