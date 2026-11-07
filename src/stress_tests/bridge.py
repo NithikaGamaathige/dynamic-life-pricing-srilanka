@@ -34,6 +34,8 @@ Checks (all must pass):
        crisis       m_f = 1 except at the 2023 decision (> 1); m_ref > 1 from 2023
        combined     m_f > 1 exactly at the 2022-2025 decisions; m_ref > 1 from 2020
        fast impr.   m_f < 1 at every decision and m_ref = m_f (no deficit)
+  6. both output tables hold plain numbers (fixed 7 Nov 2026: the first version wrote numpy's
+     'np.float64(...)' text into p4_bridge_reference.csv)
 Outputs: results/tables/p4_bridge_static.csv (one row per scenario and setting),
          results/tables/p4_bridge_reference.csv (alpha 0.6, N = 10,000: m_f, m_ref, deficit and
          surplus ratio at every decision along the static path)
@@ -170,7 +172,7 @@ def write(path, rows):
         w = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator="\n")
         w.writeheader()
         for r in rows:
-            w.writerow({k: (repr(v) if isinstance(v, float) else v) for k, v in r.items()})
+            w.writerow({k: (repr(float(v)) if isinstance(v, float) else v) for k, v in r.items()})   # plain floats, never np.float64(...)
 
 
 def main():
@@ -190,6 +192,9 @@ def main():
             refs += ref
     write(OUT_SUMMARY, rows)
     write(OUT_REF, refs)
+    for path in (OUT_SUMMARY, OUT_REF):                     # check 6: every number readable as a number
+        text = path.read_text(encoding="utf-8")
+        assert "np.float" not in text, f"{path.name}: numpy repr written instead of a number"
     print("C1 deterministic static bridge (expected deaths; = the exact mean under binomial deaths):")
     print(f"  {'scenario':22s} {'alpha':>5} {'N':>7} {'terminal LKR m':>14} {'PV loss %E0':>11} "
           f"{'min ratio':>9} {'year':>5} {'ruin':>5}")
@@ -203,6 +208,7 @@ def main():
     print("  check 3: control surplus on the capital path, PV loss 0")
     print("  check 4: PV loss > 0 for every adverse scenario, < 0 for fast improvement")
     print("  check 5: fairness reference along the static path as the rule implies (alpha 0.6)")
+    print("  check 6: both tables hold plain numbers (no numpy repr)")
     print(f"  wrote {OUT_SUMMARY.relative_to(REPO_ROOT)} and {OUT_REF.relative_to(REPO_ROOT)}")
     print("C1 bridge: PASS")
 
