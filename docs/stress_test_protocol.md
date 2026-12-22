@@ -463,3 +463,13 @@ With 10,000 books H1 is met in 0% of simulated studies at a true excess of 0.5 p
 at the strictest Holm level and static ruin 0.5% is met in 82% of studies if a policy avoids a quarter of
 the ruins and 100% if it avoids half; with 5,000 books, 14% and 86%, so the sensitivity rows can miss
 small effects. No Phase 4 scenario was run.
+
+**C5 — prediction note (`docs/phase4_prediction_note.md`, `src/stress_tests/predictions.py` →
+`results/tables/p4_predictions.csv`), 22 Dec 2026.** Twelve deductive predictions (pass criteria, checked by
+script after the runs) and eighteen judgement predictions (recorded, not criteria). Written before any policy
+was run on a Phase 4 scenario. The script was tested on made-up scenarios with their own values and seed:
+all checks pass, and a planted fault is noticed for each of P1 to P9; its hand recursion reproduces the C1
+bridge on all 23 rows. Found while writing: in the combined scenario at N = 100,000 the 150 catastrophe
+claims exceed the LKR 89m capital at the end of 2019, before the first decision, so practically every book
+is ruined under every policy (P12). These rows stay in the run table, unchanged, but cannot inform H2; the
+N = 100,000 sensitivity rests on the control and COVID.

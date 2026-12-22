@@ -1,0 +1,20 @@
+id,kind,statement
+P1,deductive,deaths identical across policies
+P2,deductive,static mean terminal surplus = C1 bridge within 4 SE
+P3,deductive,terminal surplus gap to static = accumulated premium difference
+P4,deductive,static charges m = 1 and no margin
+P5,deductive,oracle charges no margin (not fast improvement)
+P6,deductive,"oracle never ruins a book static does not, nor earlier"
+P7,deductive,no policy reacts before the shock year is over
+P8,deductive,2019 ruins identical across policies
+P9,deductive,"static and credibility identical in lag2, own and main"
+P10,deductive,static control ruin matches the 0.5% design
+P11,deductive,"multipliers in [0.8, 1.2]; 1 after ruin"
+P12,deductive,"combined at N = 100,000: at least 99.9% ruined in 2019"
+J1,judgement,"static ruin, main, p4_covid2021: 0.5% to 1.1%"
+J2,judgement,"static ruin, main, p4_crisis2022: 0.9% to 2%"
+J3,judgement,"static ruin, main, p4_easter2019: 9% to 17%"
+J4,judgement,"static ruin, main, p4_combined: 25% to 48%"
+J5,judgement,"static ruin, main, p4_fast_improvement: 0% to 0.2%"
+J6,judgement,"static ruin, n100k, p4_covid2021: 1.2% to 2.6%"
+J7,judgement,"static ruin, rtrend, p4_control_rt: 1.7% to 3.6%"
