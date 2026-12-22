@@ -270,6 +270,65 @@ stated: the excess is age-uniform. Implemented by `write_scenarios.py`, which re
 only if they still hold their exact pre-amendment content (old fingerprints 424638888644… and
 4b07181ab227…; the old versions remain in git history). Commit: see git log ("Phase 4 amendment 1").
 
+**Amendment 2 — drafted 22 December 2026, approved 22 December 2026 — clarified tests, added descriptive
+comparisons, scenario labels.** Approved by Prof. Sanjeewa Perera in writing (email, 22 December 2026).
+Origin: the repository audit of 22 Dec 2026, which found no error in the premium, capital, environment,
+agents or scenario files. Timing: after the lock; before the C6 freeze and before any policy had been
+run on any Phase 4 scenario, apart from the C1 deterministic static bridge. Seen before drafting: the C1
+values; the committed no-shock diagnostics (main agents ruin 0 of 1,000 books, static 4 of 1,000); and,
+from the audit, static, credibility and runs 1–5 on the 1,000 training-type validation books (ruin 5.9%,
+2.1% and 1.0–2.2%).
+
+**Not changed:** H1, H2a, H2b and H3 as worded, every threshold (1 percentage point, 1.86% of E₀, at
+least 4 of 5 seeds), every scenario value and file, the agents, the books and the seeds. Items 2 to 4 are
+descriptive and enter no verdict.
+
+1. **Holm procedure for H2b condition 1 (specified; the protocol named it without a method).** For each
+   main seed separately, over the K scenarios in which H2a holds. The p-value of a scenario is the
+   smallest two-sided level at which the Newcombe method 10 interval for (agent ruin − static ruin)
+   excludes 0, found by inverting the frozen `paired_proportion_ci` in z; p = 1 if the difference is 0.
+   Order the K p-values from the smallest. The k-th is significant if it and every smaller one satisfy
+   p(k) ≤ 0.05 / (K − k + 1). Condition 1 holds if the scenario is significant and the difference is
+   negative. Unadjusted 95% intervals are also shown. H2a and the "no seed significantly worse than
+   static" rule keep unadjusted 95% intervals.
+2. **Ruin reduction in the control, and the difference from it (added, descriptive).** An agent can ruin
+   less often than static with no shock at all, so H2b alone does not show that a reduction is due to
+   the shock. For every adverse scenario, the oracle and runs 1–5: report (policy ruin − static ruin) in the
+   scenario, the same in the control, and the first minus the second, computed book by book on the shared
+   books, with a paired t 95% interval. If fewer than 10 books are non-zero, the counts are reported
+   without an interval. Wording rule: a reduction is attributed to the shock only if this last interval is
+   entirely below 0; otherwise it is reported as a reduction in ruin generally.
+3. **PPO against the credibility rule (added, descriptive).** For runs 1–5 in every main-setting scenario
+   and the control, on the same books: paired differences in ruin (Newcombe), `pv_above_reference`,
+   `pv_policyholder_cost` and `premium_volatility` (paired t), 95%, unadjusted, all seeds shown. If PPO
+   does not improve on the rule, the dissertation says so. No pass rule, because the two had already been
+   compared on training-type books.
+4. **Cost in the scenario beside H2b condition 2 (added, descriptive).** After a large loss the recovery
+   allowance can lift m_ref above the 1.2 action cap, and then no premium counts as a margin. Along the
+   static path (C1) this happens from 2029 in the catastrophe scenario and from 2026 in the combined one.
+   For the oracle and runs 1–5, the scenario mean of `pv_policyholder_cost` and the share of pre-ruin
+   policy decisions with m_ref > 1.2 are reported beside condition 2.
+5. **Scenario labels (wording only; file names and values unchanged).** Measured shocks: COVID 2021 and
+   the 2022–23 crisis. Stress tests: the 2019 catastrophe stress (dated to the Easter attacks, sized at
+   15 per 10,000, about 125 times the attacks' population rate), combined, and fast improvement. "The
+   effect of the Easter attacks" is not claimed.
+6. **Uncertainty of the crisis values (B4-a; values unchanged).** The ratios 1.1487 (2022) and 1.1310
+   (2023) rest on a five-point trend. Their 95% prediction ranges are 1.03–1.29 and 1.01–1.29. Other
+   trend start years (2010 to 2016) give 1.125–1.21 and 1.10–1.20; crude death rates give 1.161 and 1.159.
+   DCS deaths are 3–14% below WPP in every year 2015–2021 and 12–13% above in 2022–2023, so late
+   registration may explain part of the excess. These ranges are stated wherever the scenario is reported.
+7. **Unfamiliar macro inputs (limit added to §10).** Macro variables affect no cash flow, but on
+   training-type states one of them moves the main agents' multiplier by up to 0.029 within its 2001–2018
+   range. Every scenario file, the control included, carries 2020–2023 values outside that range, so H2b
+   condition 3 is read with this caveat. The macro sweep stays in Phase 5.
+8. **Corrections of text (earlier text kept above).** The protocol has been locked since 7 Nov 2026 (tag
+   `phase4-protocol-locked`); the word DRAFT in the header is out of date. "COVID 2020–21" in §0 and
+   "COVID 2020–2021" in B-w are superseded by B3-a: 2021 only. In the B2 step note, "150 at N = 10,000"
+   should read 15 at N = 10,000 and 150 at N = 100,000; the scenario files hold the correct numbers.
+
+Implementation: items 1 to 4 are analysis code in Stage E; item 4 also needs the m_ref share recorded
+during the runs (C4). Commit: see git log ("Phase 4 amendment 2").
+
 ## 13 · Step notes
 
 **B1 — shared θ engine (`src/stress_tests/theta_engine.py` → `results/tables/p4_theta_pop.csv`,
