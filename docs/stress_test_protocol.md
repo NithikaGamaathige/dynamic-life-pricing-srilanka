@@ -473,3 +473,18 @@ bridge on all 23 rows. Found while writing: in the combined scenario at N = 100,
 claims exceed the LKR 89m capital at the end of 2019, before the first decision, so practically every book
 is ruined under every policy (P12). These rows stay in the run table, unchanged, but cannot inform H2; the
 N = 100,000 sensitivity rests on the control and COVID.
+
+**C6 — freeze (`src/stress_tests/freeze_stress_tests.py` → `models/stress_test_spec.json`, tag
+`phase4-frozen`), 22 Dec 2026.** The spec fingerprints the 13 scenario files, every `src/stress_tests`
+script, the six Phase 4 tables written before the runs, the prediction note, the static baseline, the
+environment and agents specs, and the package versions. `run_matrix.py` and `predictions.py --check` refuse
+to run unless all of it matches, in the main process and in every worker, and also run the environment
+check. The freeze was refused unless: the earlier freezes and all 12 agents checked; exactly the 13
+scenario files existed, each with seed_id 4 and the fingerprint used by the C1 bridge; the run table
+equalled `settings_map.py`; this protocol held amendment 2 and the C4–C6 notes; `results/stress_tests/` was
+empty; and git showed nothing uncommitted. The spec records the commit before the freeze. The protocol
+itself is not fingerprinted, because later step notes are added to it; its frozen version is the one at
+the tag. Self-check: a changed scenario value, a changed line of code, a changed prediction note, an extra
+scenario file, a missing table, a changed agents spec or a different package version is each refused;
+line endings are ignored. Before this point no pricing policy had been run on any Phase 4 scenario, apart
+from the C1 deterministic static bridge.
