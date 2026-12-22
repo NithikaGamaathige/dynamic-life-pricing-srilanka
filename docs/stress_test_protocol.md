@@ -437,3 +437,29 @@ action), pv_above_reference ≤ 2e-9 × E₀, and a hand-coded fair multiplier e
 4e-16. The clip binds at 4–6% of toy decisions, even without a shock: late in the term the recovery
 allowance divides a deficit by a small remaining annuity, so m_ref can exceed 1.2. The post-ruin freeze
 was not exercised (no toy book was ruined); it is the frozen environment's own D7 test.
+
+**C4 — runner, timing, precision (`src/stress_tests/run_matrix.py`, `src/stress_tests/power.py` →
+`results/tables/p4_timing.csv`, `results/tables/p4_power.csv`), 22 Dec 2026.** **C4-a settled with
+Nithika, 22 Dec 2026: option (iii)** — git holds the results of every book and the year-by-year paths of
+the first 200 books of each run; everything else can be regenerated from the seeds. Reason: every test can be
+recomputed from GitHub, and Phase 5 gets its paths, without storing 22.6 million book-years. Estimated
+size about 90 MB in 380 files, the largest under 1 MB. The runner calls the frozen `evaluate.run_one` for
+each row of the run table, one row per process. It also saves, per book, the number of decisions taken
+while solvent and the number of those with m_ref > 1.2 (amendment 2, item 4), and the observations of
+the PPO rows for Phase 5. It refuses any file in `data/stress_scenarios/` until
+`models/stress_test_spec.json` exists and matches (C6). Checks (all pass, toy files only): saved results
+equal the frozen `evaluate` exactly for nine policy-setting pairs; parallel and single-process files are
+byte-identical; metrics and m_ref counts rebuilt from the saved paths agree; saved observations
+reproduce the agent's multipliers; a stopped run continues to the same files, nothing is overwritten and
+a changed file is noticed; Phase 4 files are refused before the freeze. Timing and file size on the
+laptop: `p4_timing.csv`.
+
+Precision (`power.py`, assumed ruin rates, no policy run): when the true excess is 1 point, the H1
+interval has a half-width of 0.74 / 0.28 / 0.20 points at 1,000 / 5,000 / 10,000 books if every control
+ruin is also a scenario ruin, and 0.93 / 0.40 / 0.28 if the two are unrelated. This confirms A4-a; the
+rough ±0.62 quoted there for 1,000 books was too narrow, which changes nothing because no run uses 1,000.
+With 10,000 books H1 is met in 0% of simulated studies at a true excess of 0.5 points, 51% at 1.0 and
+100% at 1.5 (an excess equal to the threshold passes about half the time by construction). H2b condition 1
+at the strictest Holm level and static ruin 0.5% is met in 82% of studies if a policy avoids a quarter of
+the ruins and 100% if it avoids half; with 5,000 books, 14% and 86%, so the sensitivity rows can miss
+small effects. No Phase 4 scenario was run.
