@@ -346,3 +346,32 @@ of 2020 (the combined scenario adds its elevated mortality from 2021), so the de
 2021 are the same in both for every policy. The rule is unchanged, but its two scenarios give the same nine
 comparisons twice. The result is to be read as nine comparisons, not eighteen, and prediction K12's "six
 comparisons on each of three conditions" is really three.
+
+**B6, 23 December 2026** (`models/explainability_spec.json`, tag `phase5-code-frozen`). The spec fingerprints 30
+files and 6 package versions. It was committed, tagged and pushed before the first sweep.
+
+**C, 23 December 2026** (`sweeps.py --go` → `p5_sweep_*.csv`, `p5_h3_verdict.csv`). **H3 is partly supported.**
+
+| Signal | Result | Agents that pass | Agents responsive |
+|---|---|---|---|
+| Surplus ratio | Supported | 5 of 5 | 5 of 5 |
+| National A/E | Right direction but weak | 5 of 5 | 3 of 5 |
+| Own A/E, last year | Not supported | 2 of 5 | 2 of 5 |
+| Own A/E, cumulative | Not supported | 2 of 5 | 2 of 5 |
+| Own A/E, 3-year | Not supported | 1 of 5 | 3 of 5 |
+
+- The results are the same inside the training range (amendment 1).
+- Average range of m: surplus 0.126 to 0.213; any single mortality signal 0.004 to 0.026.
+- Other tolerances (beside the verdict): surplus and national pass for all five agents at 0.005 and at 0.02.
+  At 0.02, own last-year would pass for 5 agents and own cumulative for 4, but own 3-year for only 3. H3 overall
+  would be partly supported at all three tolerances.
+- Joint sweeps (beside the verdict): with the three own A/E inputs moved together, 2 of 5 agents pass; with all
+  four mortality inputs together, 4 of 5 pass.
+- Where the failures lie: last-year and 3-year A/E mostly in the later policy years; cumulative A/E mostly in
+  the Easter and combined scenarios.
+- §2 pointed to cumulative A/E as the likely failure. All three own signals fail, and 3-year A/E, which had the
+  expected sign in the Phase 3b fit, has the fewest agents passing.
+- Checks: the shares were recomputed by separately written code that uses neither the project's functions nor
+  its network wrapper; the largest difference is below 1e-13. This was done on a second computer, where every
+  printed number equals the laptop's except one (own last-year, run 4: 85.3% there, 85.2% on the laptop). Its
+  share lies almost exactly on that rounding edge. The committed files are the laptop's. No result changes.
