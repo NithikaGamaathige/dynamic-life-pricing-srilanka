@@ -1,0 +1,8 @@
+family,setting,scenario,role,seeds_passing,seeds_worse,supported
+main,main,p4_covid2021,verdict,5,0,1
+main,main,p4_crisis2022,verdict,5,0,1
+main,main,p4_easter2019,verdict,4,0,1
+main,main,p4_combined,verdict,4,0,1
+"N = 100,000",n100k,p4_covid2021,sensitivity,5,0,1
+beta,beta,p4_covid2021_beta050,sensitivity,5,0,1
+beta,beta,p4_covid2021_beta150,sensitivity,5,0,1
