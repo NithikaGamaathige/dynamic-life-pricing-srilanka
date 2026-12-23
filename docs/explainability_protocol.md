@@ -375,3 +375,43 @@ files and 6 package versions. It was committed, tagged and pushed before the fir
   its network wrapper; the largest difference is below 1e-13. This was done on a second computer, where every
   printed number equals the laptop's except one (own last-year, run 4: 85.3% there, 85.2% on the laptop). Its
   share lies almost exactly on that rounding edge. The committed files are the laptop's. No result changes.
+
+**D, 23 December 2026** (`macro_test.py --go`, `macro_blind.py --go` → `p5_macro_*.csv`). **None of the five
+main agents ignores macro**, although the macro inputs affect nothing in the simulated world.
+
+| Agent | Decisions where m moves < 0.01 | Average range over 18 real years | 2022 values: effect on 1 Jan 2023 |
+|---|---|---|---|
+| Run 1 | 3.2% | 0.034 | −0.006 |
+| Run 2 | 4.0% | 0.038 | +0.004 |
+| Run 3 | 4.3% | 0.030 | −0.082 |
+| Run 4 | 1.9% | 0.039 | +0.026 |
+| Run 5 | 10.5% | 0.023 | +0.009 |
+| Run 12 (descriptive) | 13.0% | 0.026 | +0.050 |
+
+- **M1.** This happens within the 2001–2018 values the agents were trained on, so it is a false pattern learned
+  in training and not only extrapolation.
+- **M2.** Averages hide size: over all decisions the 2022 vector moves m by 0.022 to 0.091 on average (absolute
+  change), with different signs in different agents.
+- **M3.** The macro range is larger than the range for the three own A/E inputs together in all five agents, and
+  larger than that for all four mortality inputs together in runs 1, 2 and 3. Surplus remains far larger
+  (0.126 to 0.213). The ranges depend on the width of each sweep, so this is a comparison of scale only.
+- **M4, macro-blind rerun** (300,000 books; every book has the same deaths as in Phase 4). Ruin in %, Phase 4 →
+  macro-blind, with the paired difference in points and its unadjusted 95% interval:
+
+| Agent | Easter | Combined |
+|---|---|---|
+| Run 1 | 0.60 → 0.21 (−0.39, −0.53 to −0.28) | 3.38 → 1.31 (−2.07, −2.37 to −1.80) |
+| Run 2 | 0.60 → 0.47 (−0.13, −0.22 to −0.06) | 2.94 → 2.42 (−0.52, −0.70 to −0.35) |
+| Run 3 | 1.25 → 0.46 (−0.79, −0.98 to −0.63) | 7.07 → 2.28 (−4.79, −5.22 to −4.38) |
+| Run 4 | 0.09 → 0.05 (−0.04, −0.11 to +0.01) | 0.40 → 0.36 (−0.04, −0.12 to +0.04) |
+| Run 5 | 0.27 → 0.14 (−0.13, −0.22 to −0.06) | 1.43 → 0.92 (−0.51, −0.67 to −0.38) |
+
+  In the other four scenarios no difference exceeds 0.06 points. No agent is clearly ruined more often when
+  blind. Policyholder cost changes by −0.63% to +0.79% of E₀.
+- **Reading.** Part of the ruin of the PPO agents in the catastrophe scenarios, and part of the spread between
+  seeds, comes from reacting to macro values that carry no information. **H1, H2a and H2b are not re-judged**,
+  and Phase 4's PPO-versus-credibility comparison stands as it was made. The macro-blind ruin was not tested
+  against the credibility rule. Setting inputs to 0 is not the same as training an agent without them; that is
+  future work.
+- **Checks.** M1 and the 1 January 2023 effects were recomputed with separately written code, and three rows of
+  the rerun (runs 1, 3 and 5, combined) were repeated on a second computer: all printed numbers agree.
