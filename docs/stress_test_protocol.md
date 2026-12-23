@@ -488,3 +488,18 @@ the tag. Self-check: a changed scenario value, a changed line of code, a changed
 scenario file, a missing table, a changed agents spec or a different package version is each refused;
 line endings are ignored. Before this point no pricing policy had been run on any Phase 4 scenario, apart
 from the C1 deterministic static bridge.
+
+**D — runs, and E — analysis (`src/stress_tests/analysis.py` → `results/tables/p4_E_*.csv`), 23 Dec 2026.**
+D: all 190 rows (1,190,000 books) were run after the C6 freeze with `run_matrix.py --go --workers 8`
+and verified (`--verify`); the results were committed and pushed before any analysis. All twelve
+deductive predictions passed and all seven judgement ranges for static ruin held (`predictions.py --check`).
+E: the analysis applies §2 and amendment 2 with the frozen `paired_stats` functions only. It was written
+and committed before it was run on the results, and tested on made-up results: Holm agrees with
+statsmodels; the p-values agree with the frozen 95% intervals; planted results give the expected verdicts,
+including the 1-point edge of H1 and a seed failing each H2b condition; and it runs on every row of the
+run table. Choices made in the code, within the locked rules: the 1-point rule of H1 is checked in whole
+books, so an excess of exactly 1 point meets it; books are paired by index on the first min(B₁, B₂) books
+when rows have different book counts (runs 8 and 9, the β files against the main control); sensitivity
+settings with no oracle row (α, lag 2, own signals, random trend, reward variants) are gated by the
+main-setting H2a result for the same scenario; the β files use the main control for H1 and H2b
+condition 3, since they share its environment and books.
