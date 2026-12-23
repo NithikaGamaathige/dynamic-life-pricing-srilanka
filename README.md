@@ -1,9 +1,10 @@
 # Dynamic Life Insurance Premium Pricing under Mortality Uncertainty — Sri Lanka
 
 Final-year BSc (Mathematical Finance) dissertation, University of Colombo.
-A PPO reinforcement-learning agent prices life-insurance premiums dynamically
-under mortality shocks, benchmarked against a static Lee–Carter / equivalence-
-principle baseline, with SHAP explainability.
+Compares dynamic life-insurance premium pricing with a static Lee–Carter /
+equivalence-principle premium under Sri Lankan mortality shocks. The dynamic pricers are
+PPO reinforcement-learning agents and a credibility rule (pre-registered secondary benchmark);
+SHAP explains the agents' decisions.
 
 ## Repository structure
 - `data/raw/`      primary sources (UN WPP, DCS, WHO GHO, IHME GBD, CBSL, IRCSL)
@@ -12,10 +13,11 @@ principle baseline, with SHAP explainability.
 - `src/baseline/`   static equivalence-principle premium and reserves (Phase 2)
 - `src/environment/` InsurancePricingEnv (Gymnasium)
 - `src/agents/`     PPO training
-- `src/stress_tests/` scenario runs
+- `src/stress_tests/` Phase 4 stress tests: scenarios, runs, analysis, reproducibility check
 - `src/explainability/` SHAP analysis
+- `data/stress_scenarios/` the 13 Phase 4 scenario files (frozen)
 - `notebooks/`      exploration
-- `models/`         saved mortality basis and frozen static baseline (tracked); trained agents (`*.zip`, not tracked — regenerate from code)
+- `models/`         frozen specs (static baseline, environment, agents, stress tests) and the 12 trained agents (tracked)
 - `results/`        figures and tables
 - `docs/`           protocols, theory notes, data provenance
 
@@ -34,6 +36,13 @@ principle baseline, with SHAP explainability.
    - The Monte Carlo results and figures are reproducible only with the pinned
      numpy 2.4.6 / matplotlib 3.11.0.
    - Protocol and decisions: `docs/static_baseline_protocol.md`.
+5. Phase 3: `python src/environment/run_phase3.py`; Phase 3b: `python src/agents/run_phase3b.py`.
+6. Phase 4 (stress tests): `python src/stress_tests/run_phase4.py --full --workers 8`
+   - It checks the freezes, copies the repository to a folder next to it, rebuilds the scenario files and
+     tables there, reruns all 190 rows (1,190,000 books) and the analysis, and confirms every result is
+     byte-identical to the committed one (fingerprints in `results/phase4_manifest.sha256`).
+   - It changes and deletes nothing in the repository; about 2 hours with 8 workers.
+   - Protocol and decisions: `docs/stress_test_protocol.md`; predictions: `docs/phase4_prediction_note.md`.
 
 ## Status
 - Phase 0 — setup: complete.
@@ -49,4 +58,9 @@ principle baseline, with SHAP explainability.
 - Phase 3b — PPO training: complete and frozen (`models/agents_spec.json`, tag `phase3-training`):
   12 agents, 716,800 steps each, budget from a pre-written learning-curve rule (protocol §20);
   verify with `python src/agents/run_phase3b.py`.
-- Phase 4 — stress-test comparison (PPO vs static vs credibility rule): next.
+- Phase 4 — stress tests (static vs credibility rule vs PPO, with an oracle reference): complete and
+  frozen (`models/stress_test_spec.json`, tags `phase4-frozen`, `phase4-complete`). Five scenarios (2021
+  COVID, 2022 crisis, 2019 Easter catastrophe stress, combined, fast improvement) plus a no-shock control
+  and sensitivities; results in `results/tables/p4_E_*.csv`; verify with
+  `python src/stress_tests/run_phase4.py --full --workers 8`.
+- Phase 5 — H3, macro sweep and SHAP: next.

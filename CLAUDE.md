@@ -4,10 +4,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Final-year BSc (Mathematical Finance) dissertation, University of Colombo: a PPO
-reinforcement-learning agent that prices life-insurance premiums dynamically under
-mortality shocks, benchmarked against a static Lee–Carter / equivalence-principle
-baseline, with SHAP explainability. Calibrated to Sri Lanka.
+Final-year BSc (Mathematical Finance) dissertation, University of Colombo: dynamic
+life-insurance premium pricing compared with a static Lee–Carter / equivalence-principle
+premium under mortality shocks, calibrated to Sri Lanka. The dynamic pricers are PPO
+reinforcement-learning agents and a credibility rule (pre-registered secondary benchmark);
+SHAP explains the agents. The research question is dynamic vs static, not "RL beats
+everything": never word results as if it were.
 
 The project is built in sequential, gated phases (see `## Status` in README.md and
 commit history) — later phases assume earlier ones passed their validation gates.
@@ -42,10 +44,13 @@ their printed output / generated files instead.
 - `src/baseline/` — static equivalence-principle premium (benchmark).
 - `src/environment/` — `InsurancePricingEnv` (Gymnasium).
 - `src/agents/` — PPO training (stable-baselines3).
-- `src/stress_tests/` — scenario runs.
+- `src/stress_tests/` — Phase 4 stress tests (scenarios, runs, analysis, reproducibility check).
+- `data/stress_scenarios/` — the 13 frozen Phase 4 scenario files (not `data/scenarios/`, which holds the
+  Phase 3 toy scenarios and is fingerprinted by the environment spec).
 - `src/explainability/` — SHAP analysis.
 - `src/utils/` — one-off data-assembly scripts (e.g. macro CSV builder).
-- `models/` — frozen specs (`static_baseline.json`, `environment_spec.json`, `agents_spec.json`) and the
+- `models/` — frozen specs (`static_baseline.json`, `environment_spec.json`, `agents_spec.json`,
+  `stress_test_spec.json`) and the
   Phase 3b agents in `models/agents/` (tracked); other model files are not tracked.
 - `results/figures/`, `results/tables/` — generated outputs, tracked in git.
 - `docs/data_provenance.md` — provenance log for every external dataset (what, source, access date, caveats). Update this whenever a new raw dataset is added.
@@ -127,3 +132,32 @@ their printed output / generated files instead.
   check (not the training), deletes nothing, and confirms the 7 result tables are byte-identical
   (fingerprints in `results/phase3b_manifest.sha256`). The P3 trigger for runs 5 and 12 is part of
   the recorded outcome (diagnosed in §20, Stage E).
+
+## Phase 4 — stress tests (complete, frozen)
+
+- Code in `src/stress_tests/`; protocol in `docs/stress_test_protocol.md` (inputs §0, hypotheses §2,
+  metrics §3, books and seeds §4, integrity rules §7, failure modes §9, limits §10, supervisor review §11,
+  amendments §12, step notes §13); deductive and judgement predictions in `docs/phase4_prediction_note.md`.
+- Build order: `theta_engine.py` (B1) → `write_scenarios.py` (B7/B8, the 13 files in
+  `data/stress_scenarios/`) → `bridge.py` (C1) → `settings_map.py` (C2, the 190-row run table) →
+  `oracle.py` (C3) → `power.py` and `run_matrix.py` (C4) → `predictions.py` (C5) →
+  `freeze_stress_tests.py` (C6, `models/stress_test_spec.json`, tag `phase4-frozen`) → runs (D) →
+  `analysis.py` (E) → `run_phase4.py` (F).
+- `run_matrix.py` (`--test`, `--time`, `--go --workers N`, `--status`, `--verify`) writes
+  `results/stress_tests/books/<row>.csv.gz` (per-book metrics), `paths/<row>.npz` (yearly paths, books
+  0–199) and `run_log.csv`. It refuses to run unless every freeze matches, never overwrites, and resumes.
+- `analysis.py --run` writes `results/tables/p4_E_*.csv` (H1, H2a, H2b with Holm, amendment 2's
+  shock-vs-control, PPO-vs-credibility and cost tables, per-row summaries, ruin by year) and never
+  overwrites. Statistics come only from the frozen `paired_stats` functions (Newcombe method 10 for ruin,
+  paired t for money).
+- Verify Phase 4 with `python src/stress_tests/run_phase4.py --full --workers 8` (about 2 h). It reruns
+  everything in a copy next to the repository, deletes nothing, and confirms all results are byte-identical
+  (fingerprints in `results/phase4_manifest.sha256`).
+- Never edit scenario files, Phase 4 code or the frozen tables, and never retrain an agent because of the
+  results. Any change is a dated amendment (§12). Exploratory analyses go in NEW files clearly labelled
+  exploratory and never replace a `p4_` table.
+- The amendment-2 verifier reports a difference now that later step notes extend the protocol; this is
+  expected, so do not "fix" the protocol to make it pass.
+- Headline (see the E tables): dynamic pricing (PPO and credibility) clearly beats static in every adverse
+  scenario; H1 is not supported (COVID adds 0.32 points of static ruin); PPO does not beat the credibility
+  rule on ruin (3 of 5 seeds are worse in the catastrophe and combined scenarios).

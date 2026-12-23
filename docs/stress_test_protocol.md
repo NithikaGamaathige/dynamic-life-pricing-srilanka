@@ -503,3 +503,39 @@ when rows have different book counts (runs 8 and 9, the β files against the mai
 settings with no oracle row (α, lag 2, own signals, random trend, reward variants) are gated by the
 main-setting H2a result for the same scenario; the β files use the main control for H1 and H2b
 condition 3, since they share its environment and books.
+
+**F — reproducibility check (`src/stress_tests/run_phase4.py` → `results/phase4_manifest.sha256`), 23 Dec
+2026.** The script was committed before it was run. It checks the three freezes, `run_matrix.py --verify` and
+`predictions.py --check` in the repository; copies the repository to a folder next to it, without `.git`,
+the Phase 4 results and the E tables; rebuilds the scenario files and the seven Phase 4 tables there and
+requires them to equal the committed ones; runs the C6 freeze check and the C4, C5 and E self-tests in the
+copy; reruns all 190 rows from scratch; and compares each row with the committed one (the per-book file byte
+for byte and against `run_log.csv`; every path array by content). It then reruns `analysis.py --run` and
+`predictions.py --check` on the rerun books. It changes and deletes nothing in the repository and writes the
+manifest only if everything matches. Self-check: the copy leaves out exactly what it should; a changed
+digit in a table, a book file or a path array is caught; the manifest is never overwritten with other
+content; the rerun refuses to run outside a copy. Outcome on the laptop (124 min, 8 workers): every step
+passed. The 7 tables and 13 scenario files were rebuilt identically, all 190 rows (1,190,000 books) were
+identical, and all 9 E tables and the predictions output were identical. The copy with the rerun is kept
+outside the repository (`phase4_F_20261223_104028`).
+
+**G — close-out, 23 Dec 2026.** README and CLAUDE.md updated for Phase 4 (structure, reproduction, status,
+the dynamic-vs-static framing). Scoring of the judgement predictions J8–J18 (recorded, not criteria): 9 of
+11 held. J10 missed: the secondary H1 rule is met for the crisis, at the threshold (excess 1.04 points,
+95% interval 0.85 to 1.26; 0.98 at α 0.5, so not met there). J16 missed, and in the opposite direction:
+in the catastrophe and combined scenarios three of the five main seeds ruin more often than the credibility
+rule, one ruins less (seed 4, which fails H2b condition 2) and one shows no clear difference. The reason
+written with J16 (PPO reacts to the surplus and the rule does not) appears to work against PPO in a
+sudden catastrophe; this is an interpretation for Phase 5 (SHAP) to test, not a finding. J15 held: the
+reduction attributable to the COVID shock is clear for every policy and about 30 to 32 books in 10,000.
+Items for the discussion and the supervisor, not changes to Phase 4: (i) on ruin, the credibility rule is
+already close to the oracle, so little room is left for any policy to beat it; the larger gap is in
+fairness (in fast improvement the rule and the agents stay 5.4–7.0% of E₀ above the fair reference, the
+oracle 0.16%); (ii) the fair reference is above the 1.2 cap in up to 44% of decisions in the combined
+scenario, so part of the remaining ruin comes from the action range; (iii) the random-trend agent ruins
+1.4% of books in fast improvement, where static ruins none (outside the verdict family, reported); (iv) the
+large effects come from the Easter and combined stress scenarios, the historical scenarios give modest
+ones; (v) no lapses and yearly reviewable premiums favour every dynamic policy. Any exploratory analysis
+added later goes in new files, labelled exploratory, after the supervisor agrees. The amendment-2 verifier
+now reports a difference because later step notes extend this protocol; this is expected. Tag
+`phase4-complete`.
