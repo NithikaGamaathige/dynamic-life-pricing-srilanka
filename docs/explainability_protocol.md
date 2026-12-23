@@ -327,3 +327,22 @@ tested on made-up policies only. `guard.py` refuses any trained agent until the 
 are found: a wrong direction in one signal that the joint sweep hides, a flat policy, a wrong direction only
 outside the training range, a GDP reaction, four macro reactions too small to see one at a time, and unpaired
 books. The whole calculation was also run in a scratch copy with untrained networks in place of the agents.
+
+**B5, part 2, 23 December 2026** (`shap_values.py`, `shap_analysis.py`, `examples.py`, `j16_test.py`,
+`freeze_phase5.py`). Written and tested on made-up policies only. The Shapley weights equal the definition (the
+average over all orders), a linear policy gives weight × (value − reference average), and for an untrained
+network the values agree with the exact explainer of the `shap` library. Choices made in the code, within the
+rules above:
+- the grouped values use 32 of the same 2,048 sets, so they are exact too;
+- all decisions of runs 1–5 are explained against both the main and the training-type reference group, and
+  run 12 against its own;
+- ties in the choice of the example book go to the lower book number;
+- in the J16 test, equal averages count as "not below" and "not above".
+The whole of stages C to E was also run in a scratch copy with untrained networks in place of the agents.
+Scripts written later that only draw figures from saved tables are not part of the B6 freeze.
+
+**Note on §7 (J16), 23 December 2026, before any SHAP value.** Easter and combined are identical until the end
+of 2020 (the combined scenario adds its elevated mortality from 2021), so the decisions of 1 January 2020 and
+2021 are the same in both for every policy. The rule is unchanged, but its two scenarios give the same nine
+comparisons twice. The result is to be read as nine comparisons, not eighteen, and prediction K12's "six
+comparisons on each of three conditions" is really three.
