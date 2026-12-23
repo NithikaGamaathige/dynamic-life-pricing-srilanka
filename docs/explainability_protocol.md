@@ -283,7 +283,15 @@ been used before. Phase 4 books keep their own seeds.
 
 ## 11 · Amendments
 
-None.
+**Amendment 1 (23 December 2026, decided by Nithika before any sweep).** Step B3 showed that the locked H3
+grids leave the agents' training range at a few points: national A/E − 1 at −0.10, −0.08 and −0.06 (training
+minimum −0.052), and the surplus ratio at 0, 1.9 and 2.0 (training range about 0.004–0.021 to 1.82–1.88). A
+signal could therefore fail only because of points the agent never saw.
+1. **The rule and the verdict of §4.4 do not change.** Beside them, W, R, the pass shares and the resulting
+   H3 result are also reported using only the grid points at which every swept input lies inside that
+   agent's own training range (`p5_training_range.csv`). If the two results differ, both are stated.
+2. For M2 (§5), the effect is also reported on the decisions that really saw each macro vector (1 January
+   2020–2024): the premium charged minus the premium with macro at 0. This adds a number; no rule uses it.
 
 ## 12 · Step notes
 
@@ -292,3 +300,30 @@ all tags present on GitHub, `phase4-frozen` and `phase4-complete` included.
 
 **A2–A4, 23 December 2026.** Prior evidence recorded (§2), rules fixed (§3–§9), prediction note written. No
 Phase 5 result existed at this point.
+
+**B1 and B2, 23 December 2026** (`policy_fn.py`, `state_set.py`). The premium function reproduces the Phase 4
+premiums for runs 1–5 and 12; the largest gap is 4.8e-8, so Q1 holds. The state set has 113,766 decisions, so
+Q2 holds, and 22,800 for run 12. Ten of the 11 saved inputs were recomputed from the saved paths and agree
+exactly; the national input was not saved separately and could not be recomputed.
+
+**B3, 23 December 2026** (`training_range.py`). 1,000 training-type books per agent, 509 of them with a
+shock. The range is the lowest and highest value over all years, separately for each agent. In runs 1–5,
+29.7% of the Phase 4 decisions have at least one input outside it (shares weighted as in §4.1):
+- 1 January 2021, 2023 and 2024 in every scenario, the control included: the macro values of 2020, 2022 and
+  2023;
+- 1 January 2020 in Easter and combined (68% of decisions): own A/E after the catastrophe;
+- fast improvement from 2025 on (92% in 2025, 99.7% on average after that): national A/E below anything in
+  training, because the training generator only draws upward shocks.
+This is quoted beside the results it affects. It changes no Phase 4 result.
+
+**B4, 23 December 2026** (`reference_groups.py`). The three groups of 200 decisions were drawn and saved. The
+main group's control decisions include those that saw the 2019–2023 macro values, so its macro inputs do not
+average 0 (GDP −0.79, inflation +0.44, T-bill +0.16, depreciation +0.61 SD). For an agent that reacts to
+macro, the macro φ can therefore differ from 0 even in years when its macro inputs are 0. The training-type
+group shows how much this matters.
+
+**B5, part 1, 23 December 2026** (`guard.py`, `sweeps.py`, `macro_test.py`, `macro_blind.py`). Written and
+tested on made-up policies only. `guard.py` refuses any trained agent until the B6 freeze. Planted faults that
+are found: a wrong direction in one signal that the joint sweep hides, a flat policy, a wrong direction only
+outside the training range, a GDP reaction, four macro reactions too small to see one at a time, and unpaired
+books. The whole calculation was also run in a scratch copy with untrained networks in place of the agents.
