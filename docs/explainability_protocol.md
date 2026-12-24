@@ -415,3 +415,55 @@ main agents ignores macro**, although the macro inputs affect nothing in the sim
   future work.
 - **Checks.** M1 and the 1 January 2023 effects were recomputed with separately written code, and three rows of
   the rerun (runs 1, 3 and 5, combined) were repeated on a second computer: all printed numbers agree.
+
+**E, 24 December 2026** (`shap_values.py`, `shap_analysis.py`, `j16_test.py`, `examples.py` → `p5_shap_*.csv`,
+`p5_j16.csv`, `p5_examples.csv`). 250,332 exact explanations. The parts add up to the premium charged (largest
+gap 4.7e-8, Q3), run 12's national part is 0 up to rounding (2.3e-9, Q5), and 200 decisions agree with the
+`shap` library (largest gap 2.0e-9). `j16_test.py` was run before `examples.py`; neither reads the other's output.
+
+Average abs(φ) × 1000, main reference group:
+
+| Group | Run 1 | Run 2 | Run 3 | Run 4 | Run 5 |
+|---|---|---|---|---|---|
+| Time and last multiplier | 17.3 | 20.4 | 29.4 | 25.9 | 29.3 |
+| Surplus | 16.6 | 18.4 | 24.3 | 19.4 | 20.9 |
+| Macro | 3.0 | 6.8 | 8.8 | 4.1 | 3.0 |
+| Own experience | 2.9 | 2.1 | 1.6 | 3.7 | 3.0 |
+| National | 0.5 | 1.0 | 1.1 | 1.9 | 0.6 |
+
+- **Importance.** All five agents rank last year's multiplier first and the surplus second; in runs 1 and 2 the
+  two are almost level. Agreement between agents: Kendall's W 0.73 (inputs) and 0.97 (groups).
+- **Macro against own experience.** Macro ranks above own experience in 4 of 5 agents with the main reference
+  group and in 3 of 5 with the training-type group. The first two places do not depend on the reference group.
+- **Direction.** Surplus and national have the H3 sign in all five agents, as in the sweeps. Own last-year has
+  it in 4, own cumulative clearly in 2 and weakly in 1 (run 4, +0.17), own 3-year in 1. This agrees with stage C.
+- **J16 explanation: supported** (all nine comparisons, §7). Average premium over 1 January 2020 and 2021:
+  seeds 1–3 1.060, 1.056 and 1.030; seed 4 1.108; credibility rule 1.100.
+- **What the J16 test does not show.** (i) Condition 3 also holds for seeds 4 and 5, so "surplus more than
+  deaths" does not separate the better seed from the others; seed 4 reacts more strongly to the surplus and also
+  to its own deaths. (ii) Seed 5 charged less than seeds 1 and 2 at these two decisions, yet was ruined less
+  often, so early speed is not the whole story. (iii) Stage D shows that macro reactions also played a part.
+- **Examples.** On 1 January 2023 run 3 charged 6.7% below the static premium, of which macro accounts for −7.7
+  points. On 1 January 2020 in the Easter example, own deaths far above expected *lowered* run 3's premium by
+  0.4 points, while the surplus raised it by 3.8.
+- **Checks.** The grouped values were recomputed with separately written code, from the definition over player
+  orders: J16 averages for all books, group rankings on every fourth book, and two examples. All agree.
+
+**F, 24 December 2026** (run 12, own-book signals, descriptive only). Surplus ranks first and last year's
+multiplier second. All its single and joint own-experience sweeps pass in at least 93.9% of decisions, and all
+three together pass in 100%. It reacts to macro like the others (13.0% of decisions below 0.01; +0.050 on
+1 January 2023 from the 2022 values). **Caution:** it is one seed, and its Phase 4 results used 5,000 books. Its
+low ruin may be luck; it does not show that leaving out national data improves pricing.
+
+**G2, prediction score, 24 December 2026.** All of Q1–Q6 hold. Of the judgement predictions, 10 of 12 held.
+
+| # | Outcome | # | Outcome |
+|---|---|---|---|
+| K1 | Held | K7 | Held (all 5 agents) |
+| K2 | Held | K8 | Held (largest change 0.02 points) |
+| K3 | **Missed**: own last-year is not supported | K9 | Held (5 of 5) |
+| K4 | Held | K10 | Held (5 of 5) |
+| K5 | Held | K11 | Held |
+| K6 | Held (all 5 agents) | K12 | **Missed**: the J16 explanation is supported |
+
+K1, K2 and K6 rested on evidence already seen, so they show little foresight.

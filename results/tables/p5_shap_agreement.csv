@@ -1,0 +1,5 @@
+reference,kind,agents,kendall_w
+main,input,5,0.7330909090909091
+main,group,5,0.968
+training,input,5,0.7352727272727273
+training,group,5,0.904
