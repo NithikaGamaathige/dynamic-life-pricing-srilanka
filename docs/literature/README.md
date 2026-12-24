@@ -48,12 +48,21 @@ Status legend: ✅ note written · 📝 reading in progress · ⬜ not yet start
 | 15 | Brouhns, N., Denuit, M. & Vermunt, J. K. (2002). "A Poisson log-bilinear regression approach to the construction of projected lifetables." *Insurance: Mathematics and Economics*, 31(3), 373–393. | Estimator of the adopted mortality basis (Poisson Lee–Carter) — provenance §12.1 | [brouhns-denuit-vermunt-2002.md](./brouhns-denuit-vermunt-2002.md) | 📝 |
 | 16 | Box, G. E. P. & Tiao, G. C. (1975). "Intervention analysis with applications to economic and environmental problems." *JASA*, 70(349), 70–79. | Intervention (dummy) method for the 2004/2009 shocks in k_t — provenance §12.3 | [box-tiao-1975.md](./box-tiao-1975.md) | 📝 |
 
+## Method references added during Phase 5 (Dec 2026)
+
+| # | Paper | Role | Note | Status |
+|---|-------|------|------|--------|
+| 17 | Beechey, D., Smith, T. M. S. & Şimşek, Ö. (2023). "Explaining Reinforcement Learning with Shapley Values." *ICML*, PMLR 202, 2003–2014. | Shapley values for RL policies; candidate for the explainable-RL gap below | — | ⬜ |
+| 18 | Janzing, D., Minorics, L. & Blöbaum, P. (2020). "Feature relevance quantification in explainable AI: A causal problem." *AISTATS*, PMLR 108, 2907–2916. | Supports how inputs are "left out" in our SHAP values (Phase 5 protocol §6.1) | — | ⬜ |
+| 19 | Aas, K., Jullum, M. & Løland, A. (2021). "Explaining individual predictions when features are dependent." *Artificial Intelligence*, 298, 103502. | The opposing view on related inputs; the reason for our grouped SHAP values (§6.3) | — | ⬜ |
+| 20 | Goldstein, A., Kapelner, A., Bleich, J. & Pitkin, E. (2015). "Peeking Inside the Black Box." *Journal of Computational and Graphical Statistics*. | One curve per decision instead of only an average, as in the H3 sweeps (§4) | — | ⬜ |
+
 ---
 
 ## Known gaps (tracked, not yet filled)
 
 - **Sri Lanka / emerging-market specific literature.** No scholarly (non-data-source) citation on Sri Lankan or developing-country mortality/insurance context. IRCSL/DCS/CBSL are data sources, not literature citations.
-- **Explainable-RL / SHAP-on-policy reference.** All current SHAP sources (Lundberg & Lee, Mayer/Meier/Wüthrich, SOA 2021, Richman & Wüthrich) explain supervised regressors, not RL policies. Worth one citation acknowledging SHAP-on-a-policy attributes to a *decision*, not a *risk prediction*.
+- **Explainable-RL / SHAP-on-policy reference.** All current SHAP sources (Lundberg & Lee, Mayer/Meier/Wüthrich, SOA 2021, Richman & Wüthrich) explain supervised regressors, not RL policies. Worth one citation acknowledging SHAP-on-a-policy attributes to a *decision*, not a *risk prediction*. **Dec 2026: candidate found, Beechey et al. (2023), no. 17; still to be read.**
 
 ## Deliberately excluded
 

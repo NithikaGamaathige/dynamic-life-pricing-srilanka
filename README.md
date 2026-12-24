@@ -14,10 +14,10 @@ SHAP explains the agents' decisions.
 - `src/environment/` InsurancePricingEnv (Gymnasium)
 - `src/agents/`     PPO training
 - `src/stress_tests/` Phase 4 stress tests: scenarios, runs, analysis, reproducibility check
-- `src/explainability/` SHAP analysis
+- `src/explainability/` Phase 5: policy sweeps (H3), macro test, SHAP, figures, reproducibility check
 - `data/stress_scenarios/` the 13 Phase 4 scenario files (frozen)
 - `notebooks/`      exploration
-- `models/`         frozen specs (static baseline, environment, agents, stress tests) and the 12 trained agents (tracked)
+- `models/`         frozen specs (static baseline, environment, agents, stress tests, explainability) and the 12 trained agents (tracked)
 - `results/`        figures and tables
 - `docs/`           protocols, theory notes, data provenance
 
@@ -43,6 +43,13 @@ SHAP explains the agents' decisions.
      byte-identical to the committed one (fingerprints in `results/phase4_manifest.sha256`).
    - It changes and deletes nothing in the repository; about 2 hours with 8 workers.
    - Protocol and decisions: `docs/stress_test_protocol.md`; predictions: `docs/phase4_prediction_note.md`.
+7. Phase 5 (explaining the agents): `python src/explainability/run_phase5.py --full --workers 8`
+   - It rebuilds every Phase 5 result in a copy next to the repository and confirms that all 130 files are
+     identical to the committed ones (fingerprints in `results/phase5_manifest.sha256`).
+   - It changes and deletes nothing in the repository. It took 6.5 hours with 8 workers, about 6 of them for
+     the exact SHAP values; `--quick` skips SHAP and the macro-blind rerun.
+   - Protocol and decisions: `docs/explainability_protocol.md`; predictions: `docs/phase5_prediction_note.md`;
+     figure captions: `docs/phase5_figure_captions.md`.
 
 ## Status
 - Phase 0 — setup: complete.
@@ -63,4 +70,9 @@ SHAP explains the agents' decisions.
   COVID, 2022 crisis, 2019 Easter catastrophe stress, combined, fast improvement) plus a no-shock control
   and sensitivities; results in `results/tables/p4_E_*.csv`; verify with
   `python src/stress_tests/run_phase4.py --full --workers 8`.
-- Phase 5 — H3, macro sweep and SHAP: next.
+- Phase 5 — explaining the agents: complete and frozen (`models/explainability_spec.json`, tags
+  `phase5-protocol-locked`, `phase5-code-frozen`, `phase5-complete`). H3 is partly supported: all five main
+  agents respond to the surplus in the expected direction, but not reliably to their own deaths. All five react
+  to macro inputs that have no effect in the simulated world. Results in `results/tables/p5_*.csv`, figures in
+  `results/figures/p5_*.png`.
+- Phase 6 — writing: next.

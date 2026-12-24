@@ -467,3 +467,21 @@ low ruin may be luck; it does not show that leaving out national data improves p
 | K6 | Held (all 5 agents) | K12 | **Missed**: the J16 explanation is supported |
 
 K1, K2 and K6 rested on evidence already seen, so they show little foresight.
+
+**Figures, 24 December 2026** (`figures.py`, captions in `docs/phase5_figure_captions.md`). Five figures, drawn
+only from saved tables. Two changes from the plan: the H3 figure has no 5–95% band, because the band showed the
+level of premiums and not their direction; and SHAP importance is a dot plot with intervals instead of a beeswarm,
+so that all five agents can be compared. In the importance figure the intervals of last year's multiplier and the
+surplus overlap in runs 1, 2 and 3, so the order of these two is clear only for runs 4 and 5. Both are far above
+every other input in all five agents.
+
+**G1, 24 December 2026** (`run_phase5.py --full --workers 8`, 391 minutes). PASS. In a copy without any Phase 5
+result, every step was run again on the same computer: the state set, training range and reference groups (11
+files), the sweep, macro, SHAP, example and J16 results (18), the macro-blind rerun (30 files, 300,000 books), the
+exact SHAP values (66 files, 250,332 explanations) and the figures (5). All 130 files are identical to the
+committed ones: text, `.csv.gz` files and figures byte for byte, `.npz` files by content. Fingerprints are in
+`results/phase5_manifest.sha256`.
+
+**G3, 24 December 2026.** README, CLAUDE.md and the literature index updated; tag `phase5-complete`. Phase 5 is
+closed. Still open for the writing stage: the four new references (nos. 17–20) and Lundberg & Lee (2017) are not
+yet read.

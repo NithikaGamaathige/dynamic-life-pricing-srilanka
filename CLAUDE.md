@@ -47,10 +47,10 @@ their printed output / generated files instead.
 - `src/stress_tests/` — Phase 4 stress tests (scenarios, runs, analysis, reproducibility check).
 - `data/stress_scenarios/` — the 13 frozen Phase 4 scenario files (not `data/scenarios/`, which holds the
   Phase 3 toy scenarios and is fingerprinted by the environment spec).
-- `src/explainability/` — SHAP analysis.
+- `src/explainability/` — Phase 5: policy sweeps (H3), macro test, exact SHAP, figures, reproducibility check.
 - `src/utils/` — one-off data-assembly scripts (e.g. macro CSV builder).
 - `models/` — frozen specs (`static_baseline.json`, `environment_spec.json`, `agents_spec.json`,
-  `stress_test_spec.json`) and the
+  `stress_test_spec.json`, `explainability_spec.json`) and the
   Phase 3b agents in `models/agents/` (tracked); other model files are not tracked.
 - `results/figures/`, `results/tables/` — generated outputs, tracked in git.
 - `docs/data_provenance.md` — provenance log for every external dataset (what, source, access date, caveats). Update this whenever a new raw dataset is added.
@@ -161,3 +161,25 @@ their printed output / generated files instead.
 - Headline (see the E tables): dynamic pricing (PPO and credibility) clearly beats static in every adverse
   scenario; H1 is not supported (COVID adds 0.32 points of static ruin); PPO does not beat the credibility
   rule on ruin (3 of 5 seeds are worse in the catastrophe and combined scenarios).
+
+## Phase 5 — explaining the agents (complete, frozen)
+
+- Code in `src/explainability/`; protocol in `docs/explainability_protocol.md` (what was known beforehand §2,
+  decisions §3, H3 rules §4, macro test §5, SHAP §6, J16 test §7, seeds and rules §8, limits §9, amendments §11,
+  step notes §12); predictions in `docs/phase5_prediction_note.md`.
+- Order: `state_set.py`, `policy_fn.py`, `training_range.py`, `reference_groups.py` (B) → `freeze_phase5.py`
+  (`models/explainability_spec.json`, tag `phase5-code-frozen`) → `sweeps.py` (C) → `macro_test.py`,
+  `macro_blind.py` (D) → `shap_values.py`, `shap_analysis.py`, `examples.py`, `j16_test.py` (E) → `figures.py` →
+  `run_phase5.py` (G1).
+- Trained agents are swept or explained ONLY through `guard.frozen_policy(run)`, which checks the freeze.
+  Never edit a frozen Phase 5 script; a change needs a dated amendment. `figures.py` only draws from saved tables
+  and is not frozen. Results are never overwritten.
+- Verify with `python src/explainability/run_phase5.py --full --workers 8` (about 6.5 h; `--quick` skips SHAP and
+  the macro-blind rerun and proves less).
+- Headline: H3 is partly supported (surplus supported; national deaths right direction but weak; the three
+  own-death signals not supported). No main agent ignores macro. Switching the macro inputs off lowers ruin in the
+  Easter and combined scenarios for runs 1, 2, 3 and 5 (run 4 unclear). The J16 explanation is supported, with the
+  caveats in the stage E note.
+- Do not write: that SHAP shows causes of deaths or losses; that PPO without macro inputs matches the credibility
+  rule (not tested, not retrained); that run 12 shows national data is harmful (one seed). H1, H2a and H2b are not
+  re-judged by Phase 5. The worked examples are seed 5's, chosen by rule; any other case is labelled as picked.
