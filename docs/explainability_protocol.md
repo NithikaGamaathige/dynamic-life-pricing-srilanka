@@ -482,6 +482,6 @@ exact SHAP values (66 files, 250,332 explanations) and the figures (5). All 130 
 committed ones: text, `.csv.gz` files and figures byte for byte, `.npz` files by content. Fingerprints are in
 `results/phase5_manifest.sha256`.
 
-**G3, 24 December 2026.** README, CLAUDE.md and the literature index updated; tag `phase5-complete`. Phase 5 is
+**G3, 24 December 2026.** README, the project notes file and the literature index updated; tag `phase5-complete`. Phase 5 is
 closed. Still open for the writing stage: the four new references (nos. 17–20) and Lundberg & Lee (2017) are not
 yet read.

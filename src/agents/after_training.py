@@ -182,7 +182,7 @@ def main():
     flagged = [p for p in patho if p["triggered"] != "none"]
     if flagged:
         print("  PATHOLOGY TRIGGERED for: " + ", ".join(f"run {p['run']} ({p['triggered']})" for p in flagged))
-        print("Stage E: STOP -- find the cause before any change (A8-g); tell Claude")
+        print("Stage E: STOP -- find the cause before any change (A8-g)")
         sys.exit(1)
     print("  no pathology triggered: nothing changes (A8-g)")
     print("Stage E: PASS")

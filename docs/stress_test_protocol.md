@@ -519,7 +519,7 @@ passed. The 7 tables and 13 scenario files were rebuilt identically, all 190 row
 identical, and all 9 E tables and the predictions output were identical. The copy with the rerun is kept
 outside the repository (`phase4_F_20261223_104028`).
 
-**G — close-out, 23 Dec 2026.** README and CLAUDE.md updated for Phase 4 (structure, reproduction, status,
+**G — close-out, 23 Dec 2026.** README and the project notes file updated for Phase 4 (structure, reproduction, status,
 the dynamic-vs-static framing). Scoring of the judgement predictions J8–J18 (recorded, not criteria): 9 of
 11 held. J10 missed: the secondary H1 rule is met for the crisis, at the threshold (excess 1.04 points,
 95% interval 0.85 to 1.26; 0.98 at α 0.5, so not met there). J16 missed, and in the opposite direction:

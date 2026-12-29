@@ -214,7 +214,7 @@ def main():
     plot(evs)
     print("\n  written: results/tables/p3_diagnosis_sweeps.csv, p3_diagnosis_fit.csv, p3_diagnosis_event_study.csv,")
     print("           p3_diagnosis_inputs.csv and results/figures/p3_diagnosis_event_study.png")
-    print("P3 diagnosis: DONE (nothing changed; paste this output to Claude)")
+    print("P3 diagnosis: DONE (nothing changed)")
 
 
 def plot(evs):

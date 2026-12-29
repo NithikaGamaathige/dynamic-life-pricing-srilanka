@@ -537,7 +537,7 @@ from it). Values are Both / Male / Female unless stated.
 - Protocol: data path and step reference fixed; 2001 window start recorded in §0;
   Steps 8–11 as executed recorded in §14 (Amendment 2), including the single-age method (G5).
 - requirements.txt: openpyxl and et_xmlfile pinned; pywinpty kept but marked Windows-only.
-- CLAUDE.md: literature folder path corrected to lowercase `docs/literature/`.
+- the project notes file: literature folder path corrected to lowercase `docs/literature/`.
 
 ## 13. Static baseline (Phase 2) — decision record
 
@@ -637,7 +637,7 @@ from it). Values are Both / Male / Female unless stated.
 - F3 (3 Nov 2026): `results/tables/ruin_no_shock.csv` and `capital_no_shock.csv` from `src/baseline/ruin_table.py` (seed (20261103, 3), numpy 2.4.6); simulated, no new external data.
 - 3 Nov 2026: supervisor-approved Phase 2 decisions and the H1 prediction note recorded in `docs/static_baseline_protocol.md` §10 (no data change).
 - G1 (3 Nov 2026): Phase 2 rerun by `src/baseline/run_phase2.py`; all 25 outputs byte-identical; fingerprints in `results/phase2_manifest.sha256`.
-- G2 (3 Nov 2026): documentation finished — protocol §11 (departures from the plan), README status and Phase 2 reproduce steps, CLAUDE.md Phase 2 section; no data change.
+- G2 (3 Nov 2026): documentation finished — protocol §11 (departures from the plan), README status and Phase 2 reproduce steps, the project notes file Phase 2 section; no data change.
 - G3 (3 Nov 2026): supervisor note added as protocol §12; decisions in §10 approved verbally by Prof. Perera on 3 Nov 2026; no data change.
 - G4 (3 Nov 2026): Phase 2 checkpoint, annotated tag `phase2-static-baseline`; final rerun passed; baseline fingerprint recorded in protocol §12.
 

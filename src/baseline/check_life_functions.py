@@ -1,6 +1,6 @@
 """
 B7-B8 -- closed-form, identity and equivalence checks for the Phase 2 life-function engine.
-The repo has no test suite (CLAUDE.md), so this script is the engine's test suite:
+The repo has no test suite, so this script is the engine's test suite:
 run it after ANY change to life_functions.py. It prints PASS or stops at the first failure.
 
     python src/baseline/check_life_functions.py
